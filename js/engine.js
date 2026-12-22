@@ -1,0 +1,550 @@
+// 戦闘推理ゲーム：戦闘エンジンとデータ（ブラウザと Node の両方で使う）
+(function (root) {
+  'use strict';
+
+  const TURNS = 4;
+
+  // 味方
+  const ALLIES = [
+    { id: 'warrior', name: '戦士', maxHp: 40, atk: 10, type: 'phys', canHeal: false },
+    { id: 'mage', name: '魔法使い', maxHp: 30, atk: 15, type: 'magic', canHeal: false },
+    { id: 'priest', name: '僧侶', maxHp: 30, atk: 6, type: 'phys', canHeal: true, heal: 20 },
+  ];
+
+  // 味方の行動コード：0=攻撃 1=防御 2..4=回復（対象 0..2）
+  // 5=魔力集中（魔法使い。問題の charge で解禁） 6=すてみ（戦士。sutemi で解禁） 18=反転（僧侶。reverse で解禁）
+  // 7=挑発（戦士。taunt）
+  // 8..10=かばう（戦士。対象 0..2、ただし自分は不可。cover） 11=反撃の構え（戦士。counter）
+  // 12=渾身の一撃（戦士。1戦闘1回。smash） 13=妨害（魔法使い。1戦闘1回、次のターン動けない。jam）
+  // 14..16=蘇生（僧侶。対象 0..2。revive） 17=祈り（僧侶。1戦闘1回。pray）
+  const ACT_ATTACK = 0, ACT_DEFEND = 1, ACT_HEAL = 2, ACT_CHARGE = 5, ACT_SUTEMI = 6, ACT_TAUNT = 7;
+  const ACT_COVER = 8, ACT_COUNTER = 11, ACT_SMASH = 12, ACT_JAM = 13, ACT_REVIVE = 14, ACT_PRAY = 17, ACT_REVERSE = 18;
+  const CHARGE_MULT = 2, SUTEMI_MULT = 2, TAUNT_CUT = 0.75;
+  const COUNTER_DMG = 15, SMASH_MULT = 2, PRAY_HEAL = 15, BURN_DMG = 6;
+  // 1戦闘1回の技と、その印（used のビット）
+  const ONCE = { 12: 1, 13: 2, 17: 4 };
+  // 使った次のターンに動けなくなる技
+  const STUNS = c => c === ACT_SUTEMI || c === ACT_JAM;
+
+  // モンスター図鑑
+  // kind: aoe=全体攻撃 single=単体攻撃 howl=次の攻撃2倍 guard=被ダメージ半減 regen=回復（条件つき）
+  const MONSTERS = {
+    lizard: {
+      name: '火トカゲ', hp: 112,
+      skills: [
+        { name: '炎の息', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
+        { name: '噛みつき', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
+      ],
+    },
+    wolf: {
+      name: '影オオカミ', hp: 112,
+      skills: [
+        { name: '遠吠え', kind: 'howl', desc: '次の攻撃のダメージが2倍（重ねがけ不可）' },
+        { name: '噛みつき', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
+      ],
+    },
+    knight: {
+      name: '鎧騎士', hp: 112,
+      skills: [
+        { name: 'なぎ払い', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
+        { name: '斬撃', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
+        { name: '盾構え', kind: 'guard', phys: true, magic: false, desc: 'そのターンに受ける物理ダメージが半分' },
+      ],
+    },
+    golem: {
+      name: '石ゴーレム', hp: 104,
+      skills: [
+        { name: '地鳴り', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
+        { name: '殴打', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
+        { name: '岩の肌', kind: 'guard', phys: false, magic: true, desc: 'そのターンに受ける魔法ダメージが半分' },
+      ],
+    },
+    mist: {
+      name: '霧の精', hp: 100,
+      skills: [
+        { name: '冷気', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
+        { name: '凍える手', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
+        { name: '霧隠れ', kind: 'guard', phys: true, magic: true, desc: 'そのターンに受けるすべてのダメージが半分' },
+      ],
+    },
+    slime: {
+      name: '再生スライム', hp: 92,
+      skills: [
+        { name: '酸の雨', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
+        { name: '体当たり', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
+      ],
+      rule: { kind: 'regen', amount: 20, name: '再生',
+        desc: '自分の行動の時点でHPが半分（46）以下なら、予定の行動の代わりにHPを20回復する。1戦闘に1回だけ' },
+    },
+    berserker: {
+      name: '狂戦士', hp: 112,
+      skills: [
+        { name: 'なぎ払い', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
+        { name: '斬撃', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
+        { name: '盾構え', kind: 'guard', phys: true, magic: false, desc: 'そのターンに受ける物理ダメージが半分' },
+      ],
+      rule: { kind: 'enrage', name: '逆上',
+        desc: '自分の行動の時点でHPが半分（56）以下なら、攻撃のダメージが1.5倍（端数切り捨て）' },
+    },
+    // ここから終盤（ちからため解禁後）
+    ironknight: {
+      name: '黒鉄の騎士', hp: 116,
+      skills: [
+        { name: 'なぎ払い', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
+        { name: '斬撃', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
+        { name: '盾構え', kind: 'guard', phys: true, magic: false, desc: 'そのターンに受ける物理ダメージが半分' },
+      ],
+    },
+    rockgolem: {
+      name: '大岩ゴーレム', hp: 116,
+      skills: [
+        { name: '地鳴り', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
+        { name: '殴打', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
+        { name: '岩の肌', kind: 'guard', phys: false, magic: true, desc: 'そのターンに受ける魔法ダメージが半分' },
+      ],
+    },
+    bogslime: {
+      name: '沼の主', hp: 92,
+      skills: [
+        { name: '泥の波', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
+        { name: 'のしかかり', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
+      ],
+      rule: { kind: 'regen', amount: 40, name: '大再生',
+        desc: '自分の行動の時点でHPが半分（46）以下なら、予定の行動の代わりにHPを40回復する。1戦闘に1回だけ' },
+    },
+    sorcerer: {
+      name: '影の魔導師', hp: 160,
+      skills: [
+        { name: '闇の波動', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
+        { name: '呪い', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
+        { name: '威圧', kind: 'dispel', desc: '魔法使いの魔力集中を消す' },
+      ],
+    },
+    warlord: {
+      name: '狂戦士の長', hp: 160,
+      skills: [
+        { name: 'なぎ払い', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
+        { name: '斬撃', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
+        { name: '盾構え', kind: 'guard', phys: true, magic: false, desc: 'そのターンに受ける物理ダメージが半分' },
+      ],
+      rule: { kind: 'enrage', name: '逆上',
+        desc: '自分の行動の時点でHPが半分（80）以下なら、攻撃のダメージが1.5倍（端数切り捨て）' },
+    },
+  };
+
+  // 妨害・蘇生の導入用：防御しても耐えられない一撃を持つ
+  MONSTERS.reaper = {
+    name: '死神', hp: 112,
+    skills: [
+      { name: '瘴気', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
+      { name: '大鎌', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
+      { name: '刈り取り', kind: 'single', power: 60, desc: '味方1人に60ダメージ' },
+    ],
+  };
+  MONSTERS.dragon = {
+    name: '岩窟の竜', hp: 106,
+    skills: [
+      { name: '爪', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
+      { name: '竜の息吹', kind: 'aoe', power: 36, desc: '味方全体に36ダメージ' },
+      { name: '身構え', kind: 'guard', phys: true, magic: false, desc: 'そのターンに受ける物理ダメージが半分' },
+    ],
+  };
+
+  // 本編ステージ用の敵（新しい技を持つ）
+  MONSTERS.archer = {
+    name: '黒弓の射手', hp: 100,
+    skills: [
+      { name: '矢の雨', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
+      { name: '狙撃', kind: 'single', power: 32, desc: '味方1人に32ダメージ' },
+    ],
+  };
+  MONSTERS.duelist = {
+    name: '双剣士', hp: 130,
+    skills: [
+      { name: '回転斬り', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
+      { name: '突き', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
+      { name: '連撃', kind: 'single', power: 12, hits: 2, desc: '味方1人に12ダメージを2回（反撃の構えには2回とも返される）' },
+    ],
+  };
+  MONSTERS.phantom = {
+    name: '幻影騎士', hp: 112,
+    skills: [
+      { name: 'なぎ払い', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
+      { name: '斬撃', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
+      { name: '見切り', kind: 'dodge', desc: 'そのターンに最初に受ける物理攻撃を無効にする（ターンの初めから効く）' },
+    ],
+  };
+
+  // 長期戦以降の敵
+  MONSTERS.warchief = {
+    name: '戦鬼', hp: 200,
+    skills: [
+      { name: '薙ぎ倒し', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
+      { name: '叩きつけ', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
+      { name: '鬨の声', kind: 'buff', amount: 6, desc: '以後の攻撃のダメージが+6（重ねがけできる）' },
+    ],
+  };
+  MONSTERS.assassin = {
+    name: '影の暗殺者', hp: 180,
+    skills: [
+      { name: '毒霧', kind: 'aoe', power: 10, desc: '味方全体に10ダメージ' },
+      { name: '短剣', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
+      { name: '影縫い', kind: 'single', power: 30, pierce: true, desc: '味方1人に30ダメージ。挑発も防御も無視する（かばうなら代わりに受けられる）' },
+    ],
+  };
+  MONSTERS.firebird = {
+    name: '火の鳥', hp: 200,
+    skills: [
+      { name: '火の粉', kind: 'aoe', power: 10, desc: '味方全体に10ダメージ' },
+      { name: '突進', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
+      { name: '灼熱', kind: 'burn', desc: '以後、毎ターンの終わりに味方全員が6ダメージ（防御では減らない。重ねがけ不可）' },
+    ],
+  };
+
+  // 長期戦用：技は同じで HP が高い
+  const variant = (base, name, hp) => Object.assign({}, MONSTERS[base], { name, hp });
+  MONSTERS.biglizard = variant('lizard', '炎の大トカゲ', 170);
+  MONSTERS.bigwolf = variant('wolf', '影の大狼', 170);
+  MONSTERS.oldknight = variant('knight', '古城の騎士', 170);
+  // 防御を生かす問題用：HPは低めだが一撃が重い
+  MONSTERS.giant = {
+    name: '石の巨人', hp: 90,
+    skills: [
+      { name: '地鳴り', kind: 'aoe', power: 18, desc: '味方全体に18ダメージ' },
+      { name: '拳', kind: 'single', power: 28, desc: '味方1人に28ダメージ' },
+      { name: '力をためる', kind: 'howl', desc: '次の攻撃のダメージが2倍（重ねがけ不可）' },
+    ],
+  };
+  MONSTERS.rockgiant = {
+    name: '岩山の巨人', hp: 110,
+    skills: [
+      { name: '地鳴り', kind: 'aoe', power: 24, desc: '味方全体に24ダメージ' },
+      { name: '拳', kind: 'single', power: 36, desc: '味方1人に36ダメージ' },
+      { name: '力をためる', kind: 'howl', desc: '次の攻撃のダメージが2倍（重ねがけ不可）' },
+    ],
+  };
+  MONSTERS.biggiant = {
+    name: '大地の巨人', hp: 160,
+    skills: [
+      { name: '地鳴り', kind: 'aoe', power: 26, desc: '味方全体に26ダメージ' },
+      { name: '拳', kind: 'single', power: 40, desc: '味方1人に40ダメージ' },
+      { name: '力をためる', kind: 'howl', desc: '次の攻撃のダメージが2倍（重ねがけ不可）' },
+    ],
+  };
+  // かばう用：攻撃した味方を2倍で焼く全体攻撃
+  MONSTERS.avenger = {
+    name: '報復の炎魔', hp: 185,
+    skills: [
+      { name: '報復の炎', kind: 'aoe', power: 18, punish: true, desc: '味方全体に18ダメージ。このターンに攻撃した味方は2倍（かばわれた味方の分は、戦士が通常の量で受ける）' },
+      { name: '火炎拳', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
+      { name: '火の粉', kind: 'aoe', power: 10, desc: '味方全体に10ダメージ' },
+    ],
+  };
+  // 長期戦の終盤（すてみ・魔力集中・反転）
+  MONSTERS.bigironknight = variant('ironknight', '鋼の城主', 212);
+  MONSTERS.biggolem = variant('rockgolem', '山の巨像', 212);
+  MONSTERS.swamplord = {
+    name: '沼の大主', hp: 268,
+    skills: MONSTERS.bogslime.skills,
+    rule: { kind: 'regen', amount: 60, name: '大再生',
+      desc: '自分の行動の時点でHPが半分（134）以下なら、予定の行動の代わりにHPを60回復する。1戦闘に1回だけ' },
+  };
+  MONSTERS.bigsorcerer = variant('sorcerer', '闇の大魔導師', 215);
+  MONSTERS.bigwarlord = {
+    name: '狂戦士の王', hp: 260,
+    skills: MONSTERS.warlord.skills,
+    rule: { kind: 'enrage', name: '逆上',
+      desc: '自分の行動の時点でHPが半分（130）以下なら、攻撃のダメージが1.5倍（端数切り捨て）' },
+  };
+
+  // 敵の1ターン分の行動 {s: 技番号, t: 対象(単体技のみ)}
+  function enemyOptions(monster) {
+    const opts = [];
+    monster.skills.forEach((sk, i) => {
+      if (sk.kind === 'single') for (let t = 0; t < 3; t++) opts.push({ s: i, t });
+      else opts.push({ s: i, t: -1 });
+    });
+    return opts;
+  }
+
+  function actName(code) {
+    if (code === ACT_ATTACK) return '攻撃';
+    if (code === ACT_DEFEND) return '防御';
+    if (code === ACT_CHARGE) return '魔力集中';
+    if (code === ACT_REVERSE) return '反転';
+    if (code === ACT_SUTEMI) return 'すてみ';
+    if (code === ACT_TAUNT) return '挑発';
+    if (code >= ACT_COVER && code < ACT_COVER + 3) return ALLIES[code - ACT_COVER].name + 'をかばう';
+    if (code === ACT_COUNTER) return '反撃の構え';
+    if (code === ACT_SMASH) return '渾身の一撃';
+    if (code === ACT_JAM) return '妨害';
+    if (code >= ACT_REVIVE && code < ACT_REVIVE + 3) return ALLIES[code - ACT_REVIVE].name + 'を蘇生';
+    if (code === ACT_PRAY) return '祈り';
+    return ALLIES[code - ACT_HEAL].name + 'を回復';
+  }
+
+  function enemyActName(monster, a) {
+    const sk = monster.skills[a.s];
+    if (sk.kind === 'single') return ALLIES[a.t].name + 'に' + sk.name;
+    return sk.name;
+  }
+
+  // 問題ごとの設定：ターン数と味方の最大HP
+  function cfgOf(pr) {
+    return {
+      turns: (pr && pr.turns) || TURNS,
+      hp: (pr && pr.allyHp) || ALLIES.map(a => a.maxHp),
+    };
+  }
+
+  // 問題ごとに使える行動
+  function allyCodes(pr, i) {
+    pr = pr || {};
+    if (pr.noDefend) return allyCodes(Object.assign({}, pr, { noDefend: false }), i).filter(c => c !== ACT_DEFEND);   // 検証用：防御なし
+    if (ALLIES[i].canHeal) {
+      const c = [ACT_ATTACK, ACT_DEFEND, 2, 3, 4];
+      if (pr.revive) c.push(ACT_REVIVE, ACT_REVIVE + 1);   // 僧侶が自分を蘇生することはできない
+      if (pr.pray) c.push(ACT_PRAY);
+      if (pr.reverse) c.push(ACT_REVERSE);
+      return c;
+    }
+    const c = [ACT_ATTACK, ACT_DEFEND];
+    if (i === 1 && pr.charge) c.push(ACT_CHARGE);
+    if (i === 0 && pr.sutemi) c.push(ACT_SUTEMI);
+    if (i === 0) {
+      if (pr.taunt) c.push(ACT_TAUNT);
+      if (pr.cover) c.push(ACT_COVER + 1, ACT_COVER + 2);
+      if (pr.counter) c.push(ACT_COUNTER);
+      if (pr.smash) c.push(ACT_SMASH);
+    }
+    if (i === 1 && pr.jam) c.push(ACT_JAM);
+    return c;
+  }
+
+  // 戦闘の状態。end: 0=続行 1=勝ち 2=負け
+  function initState(truth, cfg) {
+    return {
+      hp: cfg.hp.slice(), ehp: MONSTERS[truth.monster].hp, dealt: 0,
+      howl: false, regen: false, charged: [false, false, false], stun: [false, false, false], end: 0, endTurn: 0,
+      used: 0, pray: false, ebuff: 0, burn: false,
+    };
+  }
+  function cloneState(s) {
+    return { hp: s.hp.slice(), ehp: s.ehp, dealt: s.dealt, howl: s.howl, regen: s.regen,
+      charged: s.charged.slice(), stun: s.stun.slice(), end: s.end, endTurn: s.endTurn, used: s.used, pray: s.pray,
+      ebuff: s.ebuff, burn: s.burn };
+  }
+  // 勝敗に関わる中身だけの鍵（検証ツールのまとめ数え用。dealt は含めない）
+  function stateKey(s) {
+    return s.hp[0] + ',' + s.hp[1] + ',' + s.hp[2] + ',' + s.ehp + ',' + (s.howl ? 1 : 0) + (s.regen ? 1 : 0) +
+      (s.charged[0] ? 1 : 0) + (s.charged[1] ? 1 : 0) + (s.charged[2] ? 1 : 0) +
+      (s.stun[0] ? 1 : 0) + (s.stun[1] ? 1 : 0) + (s.stun[2] ? 1 : 0) + s.end + ',' + s.used + (s.pray ? 1 : 0) + ',' + s.ebuff + (s.burn ? 1 : 0);
+  }
+
+  // 1ターン進める（st を書き換える）。codes: 3人分の行動コード
+  function step(st, t, codes, truth, cfg, ev) {
+    const m = MONSTERS[truth.monster];
+    const hp = st.hp;
+    const ea = truth.actions[t];
+    const sk = m.skills[ea.s];
+    if (ev) { ev.turn = t + 1; ev.allies = []; ev.hpBefore = hp.slice(); ev.ehpBefore = st.ehp; ev.notes = []; }
+
+    // 0. 前のターンの祈りが届く
+    if (st.pray) {
+      st.pray = false;
+      const got = [];
+      for (let i = 0; i < 3; i++) if (hp[i] > 0) { const b = hp[i]; hp[i] = Math.min(cfg.hp[i], hp[i] + PRAY_HEAL); got.push(ALLIES[i].name + '+' + (hp[i] - b)); }
+      if (ev) ev.notes.push('祈りが届いた → ' + (got.join('、') || '回復する味方なし'));
+    }
+
+    // 1. 防御・挑発と構え
+    const defending = [false, false, false];
+    let taunting = false, countering = false, covered = -1, jammed = false, reversing = false;
+    const attacked = [false, false, false];   // このターンに攻撃した味方（報復の炎で2倍）
+    for (let i = 0; i < 3; i++) {
+      if (hp[i] <= 0 || st.stun[i]) continue;
+      if (codes[i] === ACT_DEFEND) defending[i] = true;
+      if (i === 0 && codes[i] === ACT_TAUNT) taunting = true;
+      if (i === 0 && codes[i] === ACT_COUNTER) countering = true;
+      if (i === 0 && codes[i] > ACT_COVER && codes[i] < ACT_COVER + 3) covered = codes[i] - ACT_COVER;
+    }
+    const nextStun = [false, false, false];
+    let dodge = sk.kind === 'dodge';
+    const guardPhys = sk.kind === 'guard' && sk.phys;
+    const guardMagic = sk.kind === 'guard' && sk.magic;
+
+    // 2. 味方の行動
+    for (let i = 0; i < 3; i++) {
+      const a = ALLIES[i];
+      if (hp[i] <= 0) { if (ev) ev.allies.push({ text: '戦闘不能' }); continue; }
+      if (st.stun[i]) { if (ev) ev.allies.push({ text: '反動で動けない' }); continue; }
+      const code = codes[i];
+      if (ONCE[code]) {
+        if (st.used & ONCE[code]) { if (ev) ev.allies.push({ text: actName(code) + ' → 使用済みで何もできない' }); continue; }
+        st.used |= ONCE[code];
+      }
+      if (code === ACT_ATTACK || code === ACT_SUTEMI || code === ACT_SMASH) {
+        const boost = st.charged[i], sutemi = code === ACT_SUTEMI, smash = code === ACT_SMASH;
+        attacked[i] = true;
+        let d = a.atk * (boost ? CHARGE_MULT : 1) * (sutemi ? SUTEMI_MULT : 1) * (smash ? SMASH_MULT : 1);
+        st.charged[i] = false;
+        if (sutemi) nextStun[i] = true;
+        const halved = (a.type === 'phys' && guardPhys) || (a.type === 'magic' && guardMagic);
+        if (halved) d = Math.floor(d / 2);
+        const dodged = dodge && a.type === 'phys';
+        if (dodged) { d = 0; dodge = false; }
+        st.ehp -= d; st.dealt += d;
+        if (ev) ev.allies.push({ text: (sutemi ? 'すてみ' : smash ? '渾身の一撃' : '攻撃') + (boost ? '（魔力集中）' : '') + ' → ' + (dodged ? '見切られて0ダメージ' : d + 'ダメージ' + (halved ? '（半減）' : '')) });
+      } else if (code === ACT_JAM) {
+        jammed = true; nextStun[i] = true;
+        if (ev) ev.allies.push({ text: '妨害（敵の行動を止める。次のターンは動けない）' });
+      } else if (code === ACT_COUNTER) {
+        if (ev) ev.allies.push({ text: '反撃の構え' });
+      } else if (code > ACT_COVER && code < ACT_COVER + 3) {
+        if (ev) ev.allies.push({ text: ALLIES[code - ACT_COVER].name + 'をかばう' });
+      } else if (code >= ACT_REVIVE && code < ACT_REVIVE + 3) {
+        const tg = code - ACT_REVIVE;
+        if (hp[tg] <= 0) {
+          hp[tg] = Math.floor(cfg.hp[tg] / 2); st.charged[tg] = false;
+          if (ev) ev.allies.push({ text: ALLIES[tg].name + 'を蘇生 → HP' + hp[tg] });
+        } else if (ev) ev.allies.push({ text: ALLIES[tg].name + 'を蘇生 → 失敗（倒れていない）' });
+      } else if (code === ACT_PRAY) {
+        st.pray = true;
+        if (ev) ev.allies.push({ text: '祈り（次のターンの初めに全員を' + PRAY_HEAL + '回復）' });
+      } else if (code === ACT_CHARGE) {
+        st.charged[i] = true;
+        if (ev) ev.allies.push({ text: '魔力集中（次の攻撃が' + CHARGE_MULT + '倍）' });
+      } else if (code === ACT_REVERSE) {
+        reversing = true;
+        if (ev) ev.allies.push({ text: '反転（このターン、敵の回復はダメージになる）' });
+      } else if (code === ACT_DEFEND) {
+        if (ev) ev.allies.push({ text: '防御' });
+      } else if (code === ACT_TAUNT) {
+        if (ev) ev.allies.push({ text: '挑発（単体攻撃を引き受ける）' });
+      } else {
+        const tg = code - ACT_HEAL;
+        if (hp[tg] > 0) {
+          const before = hp[tg];
+          hp[tg] = Math.min(cfg.hp[tg], hp[tg] + a.heal);
+          if (ev) ev.allies.push({ text: ALLIES[tg].name + 'を回復 → +' + (hp[tg] - before) });
+        } else if (ev) ev.allies.push({ text: ALLIES[tg].name + 'を回復 → 失敗（戦闘不能）' });
+      }
+    }
+    st.stun = nextStun;
+
+    if (st.ehp <= 0) {
+      st.end = 1; st.endTurn = t + 1;
+      if (ev) { ev.enemy = { text: enemyActName(m, ea) + '（実行前に倒れた）', skipped: true }; ev.hpAfter = hp.slice(); ev.ehpAfter = st.ehp; }
+      return st;
+    }
+
+    // 3. 敵の行動
+    let etext = '';
+    if (jammed) {
+      etext = enemyActName(m, ea) + (sk.kind === 'guard' ? '（構えはすでに効いている。妨害で動きだけ止まった）' : '（妨害されて動けなかった）');
+    } else if (m.rule && m.rule.kind === 'regen' && !st.regen && st.ehp * 2 <= m.hp) {
+      st.regen = true;
+      if (reversing) {
+        st.ehp -= m.rule.amount; st.dealt += m.rule.amount;
+        etext = m.rule.name + '（' + enemyActName(m, ea) + 'の代わり）→ 反転されて' + m.rule.amount + 'ダメージ';
+      } else {
+        const before = st.ehp;
+        st.ehp = Math.min(m.hp, st.ehp + m.rule.amount);
+        etext = m.rule.name + '（' + enemyActName(m, ea) + 'の代わり）→ HP+' + (st.ehp - before);
+      }
+    } else if (sk.kind === 'guard' || sk.kind === 'dodge') {
+      etext = sk.name;
+    } else if (sk.kind === 'dispel') {
+      const lost = [0, 1, 2].filter(i => st.charged[i] && hp[i] > 0).map(i => ALLIES[i].name);
+      st.charged[0] = st.charged[1] = st.charged[2] = false;
+      etext = sk.name + (lost.length ? ' → ' + lost.join('・') + 'の集中した魔力が消えた' : '（集中した魔力なし）');
+    } else if (sk.kind === 'howl') {
+      st.howl = true;
+      etext = sk.name;
+    } else if (sk.kind === 'buff') {
+      st.ebuff += sk.amount;
+      etext = sk.name + ' → 以後の攻撃が+' + st.ebuff;
+    } else if (sk.kind === 'burn') {
+      etext = sk.name + (st.burn ? '（すでに燃えている）' : ' → 以後、毎ターンの終わりに全員が' + BURN_DMG + 'ダメージ');
+      st.burn = true;
+    } else {
+      let power = sk.power + st.ebuff;
+      const howled = st.howl;
+      if (st.howl) { power *= 2; st.howl = false; }
+      const enraged = m.rule && m.rule.kind === 'enrage' && st.ehp * 2 <= m.hp;
+      if (enraged) power = Math.floor(power * 1.5);
+      const parts = [];
+      let targets = sk.kind === 'aoe' ? [0, 1, 2] : new Array(sk.hits || 1).fill(ea.t);
+      const drawn = sk.kind === 'single' && !sk.pierce && taunting && hp[0] > 0 && ea.t !== 0;
+      if (drawn) targets = targets.map(() => 0);
+      for (let tg of targets) {
+        if (hp[tg] <= 0) { if (sk.kind === 'single') parts.push('空振り'); continue; }
+        let note = '';
+        if (tg === covered && hp[0] > 0) { note = '（' + ALLIES[tg].name + 'をかばった）'; tg = 0; }
+        const guarded = defending[tg] && !sk.pierce;   // 影縫いは防御を無視する
+        let d = guarded ? Math.floor(power / 2) : power;
+        const punished = sk.punish && attacked[tg];   // 報復の炎：攻撃した味方は2倍（かばった戦士は通常の量）
+        if (punished) d *= 2;
+        if (tg === 0 && taunting) d = Math.floor(d * TAUNT_CUT);
+        hp[tg] = Math.max(0, hp[tg] - d);
+        parts.push(ALLIES[tg].name + 'に' + d + note + (punished ? '（攻撃していたので2倍）' : '') + (guarded ? '（防御）' : defending[tg] ? '（防御を無視）' : '') + (tg === 0 && taunting ? '（挑発中）' : ''));
+        // 反撃：単体攻撃を戦士が受け、倒れなければ返す
+        if (sk.kind === 'single' && tg === 0 && countering && hp[0] > 0) {
+          st.ehp -= COUNTER_DMG; st.dealt += COUNTER_DMG;
+          parts.push('戦士の反撃 → ' + COUNTER_DMG + 'ダメージ');
+        }
+      }
+      etext = enemyActName(m, ea) + (drawn ? '（挑発で戦士へ）' : '') + (howled ? '［2倍］' : '') + (enraged ? '［逆上］' : '') + ' → ' + parts.join('、');
+    }
+    // 灼熱：ターンの終わりに生きている味方全員へ
+    if (st.burn && st.ehp > 0) {
+      const hit = [];
+      for (let i = 0; i < 3; i++) if (hp[i] > 0) { hp[i] = Math.max(0, hp[i] - BURN_DMG); hit.push(ALLIES[i].name); }
+      if (hit.length) etext += '／灼熱で' + hit.join('・') + 'に' + BURN_DMG;
+    }
+    if (ev) { ev.enemy = { text: etext }; ev.hpAfter = hp.slice(); ev.ehpAfter = st.ehp; }
+
+    if (st.ehp <= 0) { st.end = 1; st.endTurn = t + 1; }   // 反撃で倒した
+    else if (hp[0] <= 0 && hp[1] <= 0 && hp[2] <= 0) { st.end = 2; st.endTurn = t + 1; }
+    else if (t + 1 >= cfg.turns) { st.end = 2; st.endTurn = t + 1; }
+    return st;
+  }
+
+  // plan: 長さ turns*3 の配列（turn*3+ally の行動コード）
+  // truth: {monster: id, actions: [{s,t} x turns]}
+  // wantLog: true なら真相再生用の記録を返す
+  // off: plan の読み始め位置（検証ツールで大きな配列を使うため）
+  // cfg: cfgOf(問題)。省略時は4ターン・標準HP
+  const DEFAULT_CFG = cfgOf(null);
+  const codesBuf = [0, 0, 0];
+  function simulate(plan, truth, wantLog, off, cfg) {
+    off = off || 0;
+    cfg = cfg || DEFAULT_CFG;
+    const st = initState(truth, cfg);
+    const log = wantLog ? [] : null;
+    for (let t = 0; t < cfg.turns && !st.end; t++) {
+      codesBuf[0] = plan[off + t * 3]; codesBuf[1] = plan[off + t * 3 + 1]; codesBuf[2] = plan[off + t * 3 + 2];
+      const ev = wantLog ? {} : null;
+      step(st, t, codesBuf, truth, cfg, ev);
+      if (ev) log.push(ev);
+    }
+    return { win: st.end === 1, hp: st.hp, dealt: st.dealt, endTurn: st.endTurn, log };
+  }
+
+  function outcomeKey(res) {
+    return (res.win ? 'W' : 'L') + '|' + res.hp.join(',') + '|' + res.dealt;
+  }
+
+  // 全員攻撃
+  const allAttack = turns => new Array(turns * 3).fill(ACT_ATTACK);
+  const ALL_ATTACK = allAttack(TURNS);
+
+  root.Engine = {
+    TURNS, ALLIES, MONSTERS, ACT_ATTACK, ACT_DEFEND, ACT_HEAL, ACT_CHARGE, ACT_SUTEMI, ACT_TAUNT,
+    ACT_COVER, ACT_COUNTER, ACT_SMASH, ACT_JAM, ACT_REVIVE, ACT_PRAY, ACT_REVERSE, ONCE, STUNS,
+    CHARGE_MULT, SUTEMI_MULT, TAUNT_CUT, COUNTER_DMG, SMASH_MULT, PRAY_HEAL, ALL_ATTACK, allAttack,
+    enemyOptions, actName, enemyActName, simulate, outcomeKey,
+    cfgOf, allyCodes, initState, cloneState, stateKey, step,
+  };
+  if (typeof module !== 'undefined') module.exports = root.Engine;
+})(typeof window !== 'undefined' ? window : globalThis);

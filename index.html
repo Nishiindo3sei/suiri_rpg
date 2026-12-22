@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>霧の戦況報告</title>
+<meta name="claude:search" content="見えない戦闘の結果から敵の正体と行動を推理する、1人用のターン制RPG風推理ゲーム。戦士・魔法使い・僧侶の数ターン分の指示を組んで出撃し、届いた戦況報告を比べて敵を絞り込む。モンスター図鑑（候補を外して絞り込める）、指示表（攻撃・防御・回復のほか、挑発・かばう・反撃の構え・妨害・蘇生・祈り・すてみ・魔力集中・反転などの技）、推理メモが横に並び、出撃履歴とクリア後の真相再生がある。霧の迷宮を思わせる暗い紫の画面。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1b1322;--panel:#271c31;--panel2:#33263f;--line:#4a3a58;--ink:#f3ecf6;--mute:#bfaecb;--acc:#ff6b5b;--ok:#5fe0c4;--hp:#7fd38a;--gold:#ffd27a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.pix{font-family:"DotGothic16","Zen Kaku Gothic New",monospace;font-weight:400;line-height:1.15;margin:0}
+h1{font-size:clamp(32px,6vw,52px)}
+h2{font-size:clamp(22px,3vw,28px);margin-bottom:12px}
+h3{font-size:19px}
+p{margin:0 0 8px}
+button,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);cursor:pointer}
+button:hover{border-color:var(--mute)}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.go{background:var(--acc);border-color:var(--acc);color:#1b1322;font-weight:700;font-size:18px;padding:0 28px}
+button.go:hover{filter:brightness(1.08)}
+button.small{min-height:36px;padding:0 12px;font-size:14px}
+select{width:100%;min-height:44px;font-size:16px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);padding:0 8px}
+select.alt{background:#4d2f3f;border-color:var(--acc)}
+textarea{width:100%;min-height:120px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:10px;resize:vertical}
+.band{padding:clamp(20px,3.5vw,48px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+
+/* ヘッダー */
+header{position:relative;overflow:hidden;background:linear-gradient(#120c18,#2b1d38)}
+header svg.scene{position:absolute;inset:0;width:100%;height:100%}
+header .wrap{position:relative;display:grid;gap:14px}
+header .lead{max-width:40em;color:var(--mute)}
+.probs{display:flex;flex-wrap:wrap;gap:8px}
+.snd{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0 0 12px}
+.snd label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
+.snd input[type=range]{width:110px;accent-color:var(--acc)}
+.snd button[aria-pressed="true"]{border-color:var(--ok);color:var(--ok)}
+.probs button{display:grid;text-align:left;line-height:1.25;padding:8px 14px;background:rgba(39,28,49,.85)}
+.probs button small{color:var(--mute);font-size:13px}
+.probs button[aria-current=true]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.probs .clr{color:var(--ok)}
+
+/* 本体 */
+.grid{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,5fr) minmax(0,3fr);gap:20px;align-items:start}
+@media(max-width:1100px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.memo-col{grid-column:1/-1}}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.memo-col{position:sticky;top:12px}
+@media(max-width:1100px){.memo-col{position:static}}
+.memo-col textarea{height:calc(100vh - 120px);min-height:480px}
+@media(max-width:1100px){.memo-col textarea{height:auto;min-height:360px}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.intro{color:var(--mute);margin-bottom:12px}
+.dex{display:grid;gap:12px}
+.mon{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;align-items:start;cursor:pointer;transition:opacity .15s;font-size:15px}
+.mon:hover{border-color:var(--mute)}
+.mon:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.mon svg{width:72px;height:58px;background:#1f1628;border-radius:10px}
+.mon.out{opacity:.35;border-style:dashed}
+.mon .tag{font-size:13px;color:var(--acc);margin-left:6px}
+.mon.true{border-color:var(--ok)}
+.mon .hpv{color:var(--gold)}
+.mon ul{margin:6px 0 0;padding-left:1.1em}
+.mon li{margin:2px 0}
+.mon .rule{margin-top:6px;padding:6px 10px;border-radius:8px;background:#3a2232;font-size:15px}
+.mon .rule b{color:var(--acc)}
+
+table{border-collapse:collapse;width:100%}
+.orders th,.orders td{padding:6px}
+.pair{display:grid;gap:4px}
+.pair select.tg{min-height:40px;font-size:15px;background:#2c2238;border-style:dashed}
+.orders th{font-weight:400;color:var(--mute);text-align:left;font-size:14px}
+.orders td:first-child{font-family:"DotGothic16",monospace;white-space:nowrap;width:3.5em}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.note{font-size:14px;color:var(--mute)}
+
+.result{margin-top:16px}
+.verdict{font-family:"DotGothic16",monospace;font-size:clamp(30px,5vw,44px);line-height:1}
+.verdict.win{color:var(--ok)}.verdict.lose{color:var(--acc)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-top:12px}
+.fig .num{font-family:"DotGothic16",monospace;font-size:30px;line-height:1.1}
+.fig .lab{font-size:14px;color:var(--mute)}
+.bar{height:8px;border-radius:4px;background:#1a1220;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--hp)}
+.bar.e i{background:var(--acc)}
+
+/* 履歴 */
+.hist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:10px}
+.h{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.h .no{font-family:"DotGothic16",monospace;font-size:22px;color:var(--mute)}
+.mini{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:2px 6px;font-size:13px}
+.mini span{white-space:nowrap}
+.mini .x{color:var(--gold);font-weight:700}
+.mini .k{color:var(--mute)}
+.h .res{font-size:15px}
+.h .res b.win{color:var(--ok)}.h .res b.lose{color:var(--acc)}
+@media(max-width:600px){.h{grid-template-columns:minmax(0,1fr)}.h .no{font-size:18px}}
+.cols{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:24px;align-items:start}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+
+/* 真相 */
+#truth{background:#120c18;border-top:2px solid var(--ok)}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.steps button[aria-current=true]{border-color:var(--ok);color:var(--ok)}
+.turn{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:700px){.turn{grid-template-columns:minmax(0,1fr)}}
+.who{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:4px 10px;margin-bottom:10px}
+.who .n{font-weight:700}
+.who .a{color:var(--mute)}
+.enemy-act{font-size:18px;margin-bottom:8px}
+.enemy-act.skip{color:var(--mute);text-decoration:line-through}
+
+details.rules{margin-top:8px}
+details.rules summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--gold)}
+details.rules ul{padding-left:1.2em}
+footer{color:var(--mute);font-size:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="band">
+  <svg class="scene" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b1d38" stop-opacity="0"/><stop offset="1" stop-color="#4b3a5c" stop-opacity=".55"/></linearGradient>
+      <linearGradient id="gate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d0812"/><stop offset="1" stop-color="#2a1b33"/></linearGradient>
+    </defs>
+    <path d="M760 420V190q0-120 150-120t150 120v230z" fill="#3a2b47"/>
+    <path d="M790 420V200q0-100 120-100t120 100v220z" fill="url(#gate)"/>
+    <path d="M760 190q0-120 150-120" stroke="#5a4870" stroke-width="6" fill="none"/>
+    <circle cx="880" cy="250" r="5" fill="#ff6b5b"/><circle cx="902" cy="250" r="5" fill="#ff6b5b"/>
+    <g fill="#120c18">
+      <path d="M180 420v-70q0-16 14-20l10-4-6-14q-2-16 12-18t14 14l-4 18 12 4q12 4 12 20v70z"/>
+      <path d="M270 420v-60q0-14 12-18l8-3-10-34 22-10 14 40 8 6q10 6 10 20v59z"/>
+      <path d="M350 420v-62q0-14 12-18l8-3-4-12q0-14 12-14t12 14l-4 12 8 3q12 4 12 18v62z"/>
+      <rect x="392" y="320" width="5" height="100"/>
+    </g>
+    <rect y="250" width="1200" height="170" fill="url(#fg)"/>
+    <ellipse cx="600" cy="400" rx="700" ry="60" fill="#5b4870" opacity=".35"/>
+  </svg>
+  <div class="wrap">
+    <h1>霧の戦況報告</h1>
+    <p class="lead">霧の迷宮に部隊を送り出す。戦いの様子は見えず、届くのは伝令の短い報告だけ。報告を見比べて敵の正体と行動を突き止め、4ターンで倒しきる指示を組もう。乱数はない。同じ指示なら、結果も必ず同じになる。</p>
+    <nav class="probs" id="probs" aria-label="ステージを選ぶ"></nav>
+    <details class="rules" style="margin-top:0">
+      <summary>番外の問題を開く</summary>
+      <p class="note">ステージにまだ組みこんでいない問題。技の引き継ぎに合わせて作り直す予定。</p>
+      <nav class="probs" id="arch" aria-label="番外の問題"></nav>
+    </details>
+  </div>
+</header>
+
+<main>
+  <section class="band">
+    <div class="wrap grid">
+      <div id="leftcol">
+        <h2 id="ptitle">問題</h2>
+        <button id="alt" class="small" hidden style="margin-bottom:10px">別解に挑む</button>
+        <p class="intro" id="pintro"></p>
+        <h3>図鑑：敵の候補</h3>
+        <p class="note" style="margin-bottom:10px">カードを押すと候補から外す（半透明になる）。もう一度押すと戻る。</p>
+        <div class="dex" id="dex"></div>
+        <details class="rules">
+          <summary>戦闘ルールを確認する</summary>
+          <ul>
+            <li>味方3人と敵1体。決められたターン数（ふつうは4ターン）以内に敵のHPを0にすれば勝ち。味方の全滅か、倒しきれなければ負け。</li>
+            <li>戦士 HP40・物理10／魔法使い HP30・魔法15／僧侶 HP30・物理6、または味方1人のHPを20回復（最大HPまで）。長期戦では最大HPが増える。</li>
+            <li>全員、毎ターン攻撃か防御を選ぶ。防御すると、そのターンに受けるダメージが半分（端数切り捨て）。</li>
+            <li>順番：防御と敵の構えが最初に効き、次に味方、最後に敵が行動する。味方の行動で敵を倒せば、敵はそのターン動かない。</li>
+            <li>HPが0になった味方は以後行動できず、回復もできない。その味方への単体攻撃は空振りになり、ほかの味方へは向かわない。</li>
+            <li>第4問からは、ステージごとに新しい技を覚える。覚えた技は次のステージでも使える。</li>
+            <li>第4問 挑発（戦士）：そのターンは攻撃せず、敵の単体攻撃をすべて自分に引き寄せる。挑発中に受けるダメージは0.75倍（端数切り捨て。全体攻撃も含む）。</li>
+            <li>第5問 反撃の構え（戦士）：そのターンは攻撃せず、単体攻撃を1回受けるたびに、倒れなければ15ダメージを返す。</li>
+            <li>第6問 渾身の一撃（戦士）：2倍のダメージ。1戦闘に1回。</li>
+            <li>第7問 妨害（魔法使い）：そのターンの敵の行動を止める。構えや見切りはターンの初めに効くので止められない。次のターンは自分が動けない。1戦闘に1回。</li>
+            <li>第8問 蘇生（僧侶）：戦闘不能の味方を最大HPの半分で起こす。</li>
+            <li>第9問から長期戦：味方の最大HPが60/45/45になり、戦いは6ターン続く。</li>
+            <li>第10問 かばう（戦士）：そのターンは攻撃せず、指定した味方へのダメージ（全体攻撃の分も）を代わりに受ける。受ける量は、戦士自身が受けたときと同じ計算。</li>
+            <li>第10問 祈り（僧侶）：次のターンの初めに、生きている味方全員のHPを15回復。1戦闘に1回。</li>
+            <li>第11問 すてみ（戦士）：攻撃のダメージが2倍になるが、次のターンは何もできない（防御もできない）。</li>
+            <li>第11問 魔力集中（魔法使い）：そのターンは攻撃せず、次の攻撃のダメージが2倍になる（重ねがけ不可）。防御をはさんでも、攻撃するまで残る。</li>
+            <li>第11問 反転（僧侶）：そのターン、敵の回復（再生など）がダメージに変わる。</li>
+            <li>技を2つ以上覚えるステージでは、候補問題ごとに鍵になる技が違う。</li>
+            <li>倍率はかけ算し、敵の構えで半減するときは最後に半分にする（端数切り捨て）。</li>
+            <li>敵の行動と狙う相手は、問題ごとに最初から決まっている。</li>
+          </ul>
+        </details>
+      </div>
+
+      <div id="ordcol">
+        <div class="card">
+          <h2 id="ordh">指示</h2>
+          <div style="overflow-x:auto">
+            <table class="orders" id="orders"></table>
+          </div>
+          <div class="row">
+            <button class="go" id="go">出撃する</button>
+            <button id="reset">全員攻撃</button>
+            <button id="alldef">全員防御</button>
+          </div>
+          <p class="note" style="margin-top:8px">「全員攻撃」「全員防御」は全ターンのマスをまとめて変える。回復・蘇生・かばうは、下に出る欄で対象を選ぶ。攻撃以外を選んだマスは色が変わる。</p>
+          <div class="result" id="result" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="memo-col">
+        <h2>推理メモ</h2>
+        <p class="note">問題ごとに保存される。</p>
+        <textarea id="memo" placeholder="例：与ダメージが8少ない → 物理半減のターンがある？"></textarea>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" style="background:#221829">
+    <div class="wrap">
+      <h2>出撃の履歴</h2>
+      <p class="note" id="hcount">指示と報告は自動で残る。「表に戻す」で過去の指示を手直しできる。</p>
+      <div class="hist" id="hist"></div>
+    </div>
+  </section>
+
+  <section class="band" id="truth" hidden>
+    <div class="wrap">
+      <h2 id="ttitle">戦闘の真相</h2>
+      <p class="note" id="tplan"></p>
+      <div class="steps" id="tsteps"></div>
+      <div id="tbody"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="band"><div class="wrap">本編は全11ステージ。各ステージの候補問題から1問を出題し、1問解けば次のステージが開く。履歴・メモ・クリア状況はこのブラウザに保存される。効果音：効果音ラボ／音楽：甘茶の音楽工房「オーヴⅠ」</div></footer>
+
+<script src="js/engine.js"></script>
+<script src="js/problems.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
