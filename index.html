@@ -36,6 +36,7 @@ header svg.scene{position:absolute;inset:0;width:100%;height:100%}
 header .wrap{position:relative;display:grid;gap:14px}
 header .lead{max-width:40em;color:var(--mute)}
 .probs{display:flex;flex-wrap:wrap;gap:8px}
+.actinfo{min-height:3.2em;margin:10px 0 0;padding:8px 10px;border-radius:10px;background:#2c2238;font-size:14px;color:var(--ink,#eee)}
 .snd{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0 0 12px}
 .snd label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
 .snd input[type=range]{width:110px;accent-color:var(--acc)}
@@ -169,7 +170,16 @@ footer{color:var(--mute);font-size:14px}
             <li>味方3人と敵1体。決められたターン数（ふつうは4ターン）以内に敵のHPを0にすれば勝ち。味方の全滅か、倒しきれなければ負け。</li>
             <li>戦士 HP40・物理10／魔法使い HP30・魔法15／僧侶 HP30・物理6、または味方1人のHPを20回復（最大HPまで）。長期戦では最大HPが増える。</li>
             <li>全員、毎ターン攻撃か防御を選ぶ。防御すると、そのターンに受けるダメージが半分（端数切り捨て）。</li>
-            <li>順番：防御と敵の構えが最初に効き、次に味方、最後に敵が行動する。味方の行動で敵を倒せば、敵はそのターン動かない。</li>
+            <li>1ターンの処理順：
+              <ol>
+                <li>前のターンの祈りの回復（生きている味方だけ）</li>
+                <li>防御・挑発・かばう・反撃の構えと、敵の構え・見切りが効く（ここで倒れている味方は防御もしない）</li>
+                <li>味方が戦士→魔法使い→僧侶の順に行動する。回復・蘇生は僧侶の番なので、敵の攻撃より前に効く。蘇生した味方はそのターンは行動しない</li>
+                <li>ここで敵のHPが0以下なら勝ち（敵は動かない）</li>
+                <li>敵が行動する（妨害されていれば動かない）。反撃はこの時点で返る</li>
+                <li>灼熱などのターン終わりの効果。最終ターンが終わって倒しきれなければ負け</li>
+              </ol>
+            </li>
             <li>HPが0になった味方は以後行動できず、回復もできない。その味方への単体攻撃は空振りになり、ほかの味方へは向かわない。</li>
             <li>第4問からは、ステージごとに新しい技を覚える。覚えた技は次のステージでも使える。</li>
             <li>第4問 挑発（戦士）：そのターンは攻撃せず、敵の単体攻撃をすべて自分に引き寄せる。挑発中に受けるダメージは0.75倍（端数切り捨て。全体攻撃も含む）。</li>
@@ -201,6 +211,7 @@ footer{color:var(--mute);font-size:14px}
             <button id="reset">全員攻撃</button>
             <button id="alldef">全員防御</button>
           </div>
+          <p class="actinfo" id="actinfo" aria-live="polite">マスにカーソルを合わせると、その技の説明がここに出る。</p>
           <p class="note" style="margin-top:8px">「全員攻撃」「全員防御」は全ターンのマスをまとめて変える。回復・蘇生・かばうは、下に出る欄で対象を選ぶ。攻撃以外を選んだマスは色が変わる。</p>
           <div class="result" id="result" aria-live="polite"></div>
         </div>
@@ -232,7 +243,7 @@ footer{color:var(--mute);font-size:14px}
   </section>
 </main>
 
-<footer class="band"><div class="wrap">本編は全11ステージ。各ステージの候補問題から1問を出題し、1問解けば次のステージが開く。履歴・メモ・クリア状況はこのブラウザに保存される。効果音：効果音ラボ／音楽：甘茶の音楽工房「オーヴⅠ」</div></footer>
+<footer class="band"><div class="wrap">本編は全11ステージ。問題名はクリアするまで「2-3」のような番号で表示する。各ステージの候補問題から1問を出題し、1問解けば次のステージが開く。履歴・メモ・クリア状況はこのブラウザに保存される。効果音：効果音ラボ／音楽：甘茶の音楽工房「オーヴⅠ」</div></footer>
 
 <script src="js/engine.js"></script>
 <script src="js/problems.js"></script>

@@ -41,9 +41,12 @@ for (let i = 0; i < tries && found < 10; i++) {
   const w = V.countWins(truth, pr);
   if (w < 1) { inc('勝てない'); if (a.log) console.log('  勝てない'); continue; }
   if (w > maxW) { inc('勝ち筋が多い'); if (a.log) console.log('  多い w=' + w); continue; }
+  // mindef=N：勝ち筋の防衛系の行動が最低 N 個要る真相だけ
+  let md = '';
+  if (a.mindef) { md = V.minDefense(truth, pr); if (md < Number(a.mindef)) { inc('防衛が少ない'); if (a.log) console.log('  防衛が少ない md=' + md); continue; } md = ' def=' + md; }
   const k0 = V.keyNum(aa);
   const remain = hs.filter(h => V.keyNum(E.simulate(E.allAttack(cfg.turns), h, false, 0, cfg)) === k0).length;
-  console.log(`wins=${w} remain=${remain} :: ${desc} :: ${JSON.stringify(actions)}`);
+  console.log(`wins=${w}${md} remain=${remain} :: ${desc} :: ${JSON.stringify(actions)}`);
   found++;
 }
 console.log(stat);

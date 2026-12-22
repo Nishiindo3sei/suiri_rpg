@@ -35,6 +35,12 @@
       truth: { monster: 'giant', actions: [{ s: 2, t: -1 }, { s: 0, t: -1 }, { s: 1, t: 1 }, { s: 1, t: 0 }] },
     },
     {
+      title: '鉄の足音', stage: '中盤', requires: 'defend', minDef: 4,
+      intro: '一撃で魔法使いや僧侶を倒しかねない敵もいる。攻めるターンと耐えるターンを見きわめよう。',
+      candidates: ['lizard', 'knight', 'mist', 'irongiant'],
+      truth: { monster: 'irongiant', actions: [{ s: 0, t: -1 }, { s: 1, t: 0 }, { s: 1, t: 2 }, { s: 1, t: 1 }] },
+    },
+    {
       title: '血の闘技場', stage: '後半',
       intro: '条件つきで行動が変わる敵が現れる。条件は図鑑に載っている。',
       candidates: ['knight', 'berserker', 'slime'],
@@ -51,6 +57,12 @@
       intro: '候補は4体。条件つきの敵が2体いる。',
       candidates: ['knight', 'mist', 'berserker', 'slime'],
       truth: { monster: 'slime', actions: [{ s: 0, t: -1 }, { s: 1, t: 1 }, { s: 1, t: 1 }, { s: 1, t: 1 }] },
+    },
+    {
+      title: '毒沼のほとり', stage: '中盤', requires: 'heal',
+      intro: 'じわじわと削られる戦い。僧侶の回復をどこで使うかが鍵になる。',
+      candidates: ['knight', 'mist', 'slime', 'toad'],
+      truth: { monster: 'toad', actions: [{ s: 2, t: -1 }, { s: 0, t: -1 }, { s: 1, t: 1 }, { s: 0, t: -1 }] },
     },
     // 挑発（戦士）解禁
     {
@@ -70,6 +82,12 @@
       intro: '戦士が「挑発」を覚えた。そのターンは攻撃せず、敵の単体攻撃をすべて自分に引き寄せる。挑発中の戦士が受けるダメージは0.75倍（端数切り捨て）。',
       candidates: ['knight', 'wolf', 'archer'],
       truth: { monster: 'archer', actions: [{ s: 1, t: 2 }, { s: 1, t: 1 }, { s: 1, t: 2 }, { s: 0, t: -1 }] },
+    },
+    {
+      title: '門番の間', stage: '挑発', taunt: true, requires: 'taunt,defend', minDef: 4,
+      intro: '戦士が「挑発」を覚えた。そのターンは攻撃せず、敵の単体攻撃をすべて自分に引き寄せる。挑発中の戦士が受けるダメージは0.75倍（端数切り捨て）。重い一撃を誰がどう受けるか。',
+      candidates: ['lizard', 'wolf', 'knight', 'gategiant'],
+      truth: { monster: 'gategiant', actions: [{ s: 1, t: 1 }, { s: 1, t: 1 }, { s: 0, t: -1 }, { s: 1, t: 2 }] },
     },
     {
       title: '双剣の舞', stage: '反撃の構え', taunt: true, counter: true, requires: 'counter',
@@ -150,6 +168,12 @@
       truth: { monster: 'biggiant', actions: [{ s: 1, t: 0 }, { s: 2, t: -1 }, { s: 0, t: -1 }, { s: 1, t: 2 }, { s: 1, t: 1 }, { s: 0, t: -1 }] },
     },
     {
+      title: '岩なだれの谷', stage: '長期戦', taunt: true, counter: true, smash: true, jam: true, revive: true, turns: 6, allyHp: [60, 45, 45], requires: 'heal', minDef: 5,
+      intro: '部隊が鍛えられ、味方の最大HPが1.5倍になった。そのぶん敵もしぶとく、戦いは6ターン続く。削られ続ける長い戦いでは、回復の配分が勝負を決める。',
+      candidates: ['biglizard', 'warchief', 'rockking'],
+      truth: { monster: 'rockking', actions: [{ s: 1, t: 2 }, { s: 1, t: 1 }, { s: 0, t: -1 }, { s: 0, t: -1 }, { s: 1, t: 0 }, { s: 2, t: -1 }] },
+    },
+    {
       title: '影縫いの夜', stage: 'かばう・祈り', taunt: true, counter: true, smash: true, jam: true, revive: true, cover: true, pray: true, requires: 'cover', turns: 6, allyHp: [60, 45, 45],
       intro: '戦士が「かばう」、僧侶が「祈り」を覚えた。かばう：そのターンは攻撃せず、指定した味方へのダメージ（全体攻撃の分も）を代わりに受ける。祈り：次のターンの初めに、生きている味方全員のHPを15回復する（1戦闘に1回）。',
       candidates: ['assassin', 'avenger', 'firebird'],
@@ -174,6 +198,12 @@
       truth: { monster: 'firebird', actions: [{ s: 1, t: 0 }, { s: 0, t: -1 }, { s: 2, t: -1 }, { s: 1, t: 1 }, { s: 1, t: 0 }, { s: 2, t: -1 }] },
     },
     {
+      title: '山の主の祠', stage: 'かばう・祈り', taunt: true, counter: true, smash: true, jam: true, revive: true, cover: true, pray: true, turns: 6, allyHp: [60, 45, 45], requires: 'pray', minDef: 6,
+      intro: '戦士が「かばう」、僧侶が「祈り」を覚えた。かばう：そのターンは攻撃せず、指定した味方へのダメージ（全体攻撃の分も）を代わりに受ける。祈り：次のターンの初めに、生きている味方全員のHPを15回復する（1戦闘に1回）。',
+      candidates: ['assassin', 'avenger', 'firebird', 'mountlord'],
+      truth: { monster: 'mountlord', actions: [{ s: 1, t: 0 }, { s: 1, t: 0 }, { s: 0, t: -1 }, { s: 1, t: 1 }, { s: 1, t: 0 }, { s: 1, t: 0 }] },
+    },
+    {
       title: '巨像の足音', stage: 'すてみ・魔力集中・反転', taunt: true, counter: true, smash: true, jam: true, revive: true, cover: true, pray: true, charge: true, sutemi: true, reverse: true, requires: 'charge', turns: 6, allyHp: [60, 45, 45],
       intro: '3人がそれぞれ技を覚えた。戦士「すてみ」：攻撃が2倍になるが、次のターンは動けない。魔法使い「魔力集中」：そのターンは攻撃せず、次の攻撃が2倍になる。僧侶「反転」：そのターン、敵の回復がダメージに変わる。',
       candidates: ['biggolem', 'bigsorcerer', 'swamplord'],
@@ -196,15 +226,15 @@
   // 技は前のステージから引き継ぐ（減らさない）
   const STAGES = [
     { name: '第1問', titles: ['霧の門番', '遠吠えの谷'] },
-    { name: '第2問', titles: ['白い回廊', '崩れた石室', '巨人の足音'] },
-    { name: '第3問', titles: ['最深部', '溶ける床'] },
-    { name: '第4問', titles: ['番犬の通路', '吠える回廊', '見張り塔'] },
+    { name: '第2問', titles: ['白い回廊', '崩れた石室', '巨人の足音', '鉄の足音'] },
+    { name: '第3問', titles: ['最深部', '溶ける床', '毒沼のほとり'] },
+    { name: '第4問', titles: ['番犬の通路', '吠える回廊', '見張り塔', '門番の間'] },
     { name: '第5問', titles: ['双剣の舞', '交差する刃', '岩山の門'] },
     { name: '第6問', titles: ['幻の剣', '霞の騎士'] },
     { name: '第7問', titles: ['竜の吐息', '炎の顎'] },
     { name: '第8問', titles: ['死神の庭', '弔いの鐘'] },
-    { name: '第9問', titles: ['戦鬼の陣', '鬨の野営地', '長い行軍', '地鳴りの平原'] },
-    { name: '第10問', titles: ['影縫いの夜', '炎魔の祭壇', '燃える尖塔', '灰の谷'] },
+    { name: '第9問', titles: ['戦鬼の陣', '鬨の野営地', '長い行軍', '地鳴りの平原', '岩なだれの谷'] },
+    { name: '第10問', titles: ['影縫いの夜', '炎魔の祭壇', '燃える尖塔', '灰の谷', '山の主の祠'] },
     { name: '第11問', titles: ['巨像の足音', '闇の書庫', '底なし沼'] },
   ];
   // ステージに入っていない問題は「番外」として別に並べる

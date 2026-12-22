@@ -100,6 +100,34 @@ function makeTruthBound(pr, truth, turns) {
   };
 }
 
+// 防衛系の行動：防御・回復・挑発・かばう・蘇生・祈り
+const DEF_CODES = new Set([E.ACT_DEFEND, 2, 3, 4, E.ACT_TAUNT, E.ACT_COVER + 1, E.ACT_COVER + 2, E.ACT_REVIVE, E.ACT_REVIVE + 1, E.ACT_PRAY]);
+// 勝てる指示のうち、防衛系の行動がいちばん少ないものの個数（勝てなければ Infinity）
+// 勝負がついた後のターンは数えない
+function minDefense(truth, pr) {
+  const cfg = E.cfgOf(pr);
+  const tb = makeTruthBound(pr, truth, cfg.turns);
+  const memo = Array.from({ length: cfg.turns }, () => new Map());
+  const rec = (t, st, ps) => {
+    if (st.end === 1) return 0;
+    if (st.end === 2 || t >= cfg.turns) return Infinity;
+    if (tb(st, t) < st.ehp) return Infinity;
+    const k = bits(ps) + '|' + E.stateKey(st);
+    const m = memo[t];
+    if (m.has(k)) return m.get(k);
+    let best = Infinity;
+    for (const c of turnCombos(pr, ps)) {
+      const ns = E.step(E.cloneState(st), t, c, truth, cfg, null);
+      const d = c.reduce((n, x, i) => n + (DEF_CODES.has(x) && st.hp[i] > 0 && !st.stun[i] ? 1 : 0), 0);
+      const r = d + rec(t + 1, ns, nextPlanStun(ps, c));
+      if (r < best) best = r;
+    }
+    m.set(k, best);
+    return best;
+  };
+  return rec(0, E.initState(truth, cfg), PS0);
+}
+
 // 勝てる指示の数（正確）。wantPlan なら勝てる指示を1つ組み立てて返す
 function countWins(truth, pr, wantPlan) {
   const cfg = E.cfgOf(pr);
@@ -270,7 +298,7 @@ function smartPlayer(pr, verbose) {
 // 新しく解禁した技がないと勝てないか（problem.requires に技の旗の名前）
 // requires は 'taunt' のような1つの名前か、'taunt,defend' のような並び。defend は「防御なし」で数える
 const reqList = pr => (Array.isArray(pr.requires) ? pr.requires : String(pr.requires).split(',')).filter(Boolean);
-const withoutSkill = (pr, f) => Object.assign({}, pr, f === 'defend' ? { noDefend: true } : { [f]: false });
+const withoutSkill = (pr, f) => Object.assign({}, pr, f === 'defend' ? { noDefend: true } : f === 'heal' ? { noHeal: true } : { [f]: false });
 // どれか1つでも外すと勝てる指示が残るなら、その最大数を返す（0なら全部が必須）
 function needsSkill(pr) {
   if (!pr.requires) return null;
@@ -292,6 +320,11 @@ function check(idx, deep) {
   console.log(`  勝てる指示: ${n} / ${total}（${(n / total * 100).toFixed(4)}%）`);
   let ok = n >= 1 && !aa.win && n / total < 0.005;
   const ns = needsSkill(pr);
+  if (pr.minDef) {
+    const md = minDefense(pr.truth, pr);
+    console.log(`  防衛系の行動（最少）: ${md} / ${cfg.turns * 3}（目標 ${pr.minDef} 以上）`);
+    ok = ok && md >= pr.minDef;
+  }
   if (ns !== null) {
     for (const f of reqList(pr)) console.log(`  ${f} なしで勝てる指示: ${countWins(pr.truth, withoutSkill(pr, f))}`);
     ok = ok && ns === 0;
@@ -304,7 +337,7 @@ function check(idx, deep) {
   return ok;
 }
 
-module.exports = { countWins, totalPlans, findAllWin, randomPlan, allHypotheses, smartPlayer, fmtPlan, keyNum, needsSkill };
+module.exports = { minDefense, countWins, totalPlans, findAllWin, randomPlan, allHypotheses, smartPlayer, fmtPlan, keyNum, needsSkill };
 
 if (require.main === module) {
   const args = process.argv.slice(2);

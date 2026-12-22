@@ -3,6 +3,9 @@
   const E = window.Engine, P = window.PROBLEMS, ST = window.STAGES, A = E.ALLIES;
   const idxOf = title => P.findIndex(p => p.title === title);
   const stageOf = title => ST.findIndex(g => g.titles.includes(title));
+  // 題名はネタバレになるので、ふだんは「7-1」のような番号で出す。クリアした問題だけ題名を添える
+  const codeOf = title => { const g = stageOf(title); return g >= 0 ? `${g + 1}-${ST[g].titles.indexOf(title) + 1}` : '番外'; };
+  const shownName = title => codeOf(title) + (S.byTitle[title] && S.byTitle[title].cleared ? `「${title}」` : '');
   const KEY = 'kiri-senkyo-v1';
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -47,6 +50,12 @@
   SPRITES.giant = '<ellipse cx="50" cy="70" rx="36" ry="5" fill="#120c18"/><path d="M28 70l4-18h36l4 18z" fill="#6e6a78"/><path d="M24 54q-4-26 26-30q30 4 26 30z" fill="#8a8598"/><path d="M14 56q0-14 12-16l4 20q-6 6-16-4zM86 56q0-14-12-16l-4 20q6 6 16-4z" fill="#77728a"/><path d="M38 14h24v14H38z" fill="#9c97aa"/><rect x="42" y="19" width="5" height="3" fill="#ffd27a"/><rect x="53" y="19" width="5" height="3" fill="#ffd27a"/><path d="M36 40l8 6M62 36l-6 10" stroke="#5a5666" stroke-width="2"/>';
   SPRITES.rockgiant = SPRITES.giant.replace(/#8a8598/g, '#8a6e58').replace(/#77728a/g, '#735a48').replace(/#9c97aa/g, '#a08268');
   SPRITES.biggiant = SPRITES.giant.replace(/#8a8598/g, '#5e6e4e').replace(/#77728a/g, '#4e5c40').replace(/#9c97aa/g, '#74866a').replace(/#ffd27a/g, '#ff6b5b');
+  const recolor = (src, pairs) => pairs.reduce((x, [f, t]) => x.split(f).join(t), src);
+  SPRITES.irongiant = recolor(SPRITES.giant, [['#8a8598', '#6f7c8c'], ['#77728a', '#5b6878'], ['#9c97aa', '#8996a8'], ['#ffd27a', '#7ad8ff']]);
+  SPRITES.gategiant = recolor(SPRITES.giant, [['#8a8598', '#7a5a7e'], ['#77728a', '#664a6a'], ['#9c97aa', '#946e98']]);
+  SPRITES.rockking = recolor(SPRITES.giant, [['#8a8598', '#9a8a5a'], ['#77728a', '#83754a'], ['#9c97aa', '#c8a84a'], ['#ffd27a', '#ff9a4a']]);
+  SPRITES.mountlord = recolor(SPRITES.giant, [['#8a8598', '#4e6670'], ['#77728a', '#40565e'], ['#9c97aa', '#e8eef2'], ['#ffd27a', '#9be7ff']]);
+  SPRITES.toad = '<ellipse cx="50" cy="72" rx="36" ry="5" fill="#120c18"/><ellipse cx="50" cy="56" rx="32" ry="18" fill="#5d8a3a"/><ellipse cx="50" cy="62" rx="20" ry="10" fill="#c9d98a"/><circle cx="34" cy="38" r="8" fill="#5d8a3a"/><circle cx="66" cy="38" r="8" fill="#5d8a3a"/><circle cx="34" cy="37" r="4" fill="#f4e04a"/><circle cx="66" cy="37" r="4" fill="#f4e04a"/><rect x="33" y="35" width="2" height="5" fill="#111"/><rect x="65" y="35" width="2" height="5" fill="#111"/><path d="M34 54q16 6 32 0" stroke="#2c4a1a" stroke-width="2" fill="none"/><circle cx="40" cy="48" r="2" fill="#8a3ab8"/><circle cx="62" cy="50" r="2.5" fill="#8a3ab8"/><circle cx="52" cy="45" r="1.5" fill="#8a3ab8"/>';
   SPRITES.bigironknight = SPRITES.ironknight.replace('#2c2c3a', '#ffd27a');
   SPRITES.biggolem = SPRITES.rockgolem.replace(/#ff6b5b/g, '#ffd27a');
   SPRITES.swamplord = SPRITES.bogslime.replace('#5a6b3a', '#3a4a2a');
@@ -84,7 +93,7 @@
       const t = S.choice[k];
       const solved = solvedIn(k);
       if (!unlocked(k)) return `<button data-stage="${k}" disabled><span>${g.name}</span><small>前のステージを解くと開く</small></button>`;
-      const label = t ? esc(t) : 'まだ挑んでいない';
+      const label = t ? esc(shownName(t)) : 'まだ挑んでいない';
       return `<button data-stage="${k}" aria-current="${g.titles.includes(curTitle)}"><span>${g.name}</span><small>${label}${solved ? ` ・ <span class="clr">${solved}/${g.titles.length}問 解決</span>` : ''}</small></button>`;
     }).join('');
     $('arch').innerHTML = P.map((p, i) => stageOf(p.title) >= 0 ? '' :
@@ -95,7 +104,7 @@
   function renderDex() {
     const p = P[S.cur], st = ps();
     const g = stageOf(p.title);
-    $('ptitle').textContent = (g >= 0 ? ST[g].name : '番外') + '：' + p.title;
+    $('ptitle').textContent = (g >= 0 ? ST[g].name + '：' + shownName(p.title) : '番外：' + p.title);
     const others = g >= 0 ? ST[g].titles.length - 1 : 0;
     $('alt').hidden = !others;
     $('alt').textContent = `別解に挑む（このステージには${others + 1}問）`;
@@ -118,10 +127,29 @@
   }
 
   // 描画：指示表
+  // 技の説明（カーソルを合わせたとき・指示表の下に出す）
+  const ACT_DESC = {
+    0: '攻撃：敵にダメージ（戦士10・物理／魔法使い15・魔法／僧侶6・物理）。',
+    1: '防御：そのターンに受けるダメージが半分（端数切り捨て）。ターンの初めから効く。',
+    heal: '回復：味方1人のHPを20回復（最大HPまで）。僧侶は味方の最後に動くので、敵の攻撃の前に回復する。倒れている味方には効かない。',
+    5: '魔力集中：そのターンは攻撃せず、次の攻撃が2倍。防御などをはさんでも攻撃するまで残る。敵の威圧で消える。',
+    6: 'すてみ：攻撃が2倍。次のターンは何もできない（防御もできない）。',
+    7: '挑発：そのターンは攻撃せず、敵の単体攻撃をすべて戦士に引き寄せる。挑発中に受けるダメージは0.75倍（全体攻撃も）。',
+    cover: 'かばう：そのターンは攻撃せず、選んだ味方へのダメージ（全体攻撃の分も）を戦士が代わりに受ける。',
+    11: '反撃の構え：そのターンは攻撃せず、敵の単体攻撃を1回受けるたびに、倒れなければ15ダメージを返す。全体攻撃には返さない。',
+    12: '渾身の一撃：2倍のダメージ。1戦闘に1回（2回目は何もできない）。',
+    13: '妨害：そのターンの敵の行動を止める（構え・見切りはターンの初めに効くので止められない）。次のターンは魔法使いが動けない。1戦闘に1回。',
+    revive: '蘇生：倒れている味方を最大HPの半分で起こす。僧侶は味方の最後に動くので、起こした味方はそのターンは行動も防御もしない。敵の攻撃の前に起きるので、そのまま狙われることもある。',
+    17: '祈り：次のターンの初め（全員の行動より前）に、生きている味方全員のHPを15回復。倒れている味方は回復しない。1戦闘に1回。',
+    18: '反転：そのターン、敵の再生・大再生が回復ではなくダメージになる。',
+  };
+  const descOf = c => ACT_DESC[c] || ACT_DESC[groupOfCode(c)] || '';
+
   // 指示は「行動」と「対象」の2つの欄で選ぶ。対象のある行動（回復・蘇生・かばう）は同じ組にまとめる
   const GROUPS = { heal: [2, 3, 4], revive: [14, 15, 16], cover: [8, 9, 10] };
   const GROUP_LABEL = { heal: '回復', revive: '蘇生', cover: 'かばう' };
   const groupOf = c => Object.keys(GROUPS).find(g => GROUPS[g].includes(c)) || String(c);
+  function groupOfCode(c) { return groupOf(c); }
   const targetOf = c => A[GROUPS[groupOf(c)].indexOf(c)];
   function renderOrders() {
     const plan = ps().plan, pr = P[S.cur];
@@ -141,9 +169,9 @@
           const c = +g;
           const off = !GROUPS[g] && E.ONCE[c] && usedElsewhere(plan, t, i, c);
           const name = GROUPS[g] ? GROUP_LABEL[g] : E.actName(c) + (E.ONCE[c] ? '（1回）' : '');
-          return `<option value="${g}"${g === cur ? ' selected' : ''}${off ? ' disabled' : ''}>${name}${off ? '・使用済み' : ''}</option>`;
+          return `<option value="${g}"${g === cur ? ' selected' : ''}${off ? ' disabled' : ''} title="${esc(descOf(GROUPS[g] ? GROUPS[g][0] : c))}">${name}${off ? '・使用済み' : ''}</option>`;
         }).join('');
-        let cell = `<select id="o${t}${i}" data-k="${t * 3 + i}" class="${v ? 'alt' : ''}" aria-label="${lab}の行動">${acts}</select>`;
+        let cell = `<select id="o${t}${i}" data-k="${t * 3 + i}" class="${v ? 'alt' : ''}" aria-label="${lab}の行動" title="${esc(descOf(v))}">${acts}</select>`;
         // 対象の欄（対象のある行動のときだけ）
         if (GROUPS[cur]) {
           const tg = GROUPS[cur].filter(c => codes.includes(c));
@@ -344,6 +372,16 @@
       else if (b.id === 'tnext') { step++; renderTruth(); playTurn(); }
     });
     $('memo').addEventListener('input', e => { ps().memo = e.target.value; save(); });
+    // 指示のマスにカーソルやフォーカスがあるとき、その技の説明を下に出す
+    const showInfo = el => {
+      if (!el || !el.dataset) return;
+      const k = el.dataset.k !== undefined ? el.dataset.k : el.dataset.tk;
+      if (k === undefined) return;
+      const v = ps().plan[+k];
+      $('actinfo').textContent = descOf(v) || '';
+    };
+    $('orders').addEventListener('mouseover', e => showInfo(e.target.closest('select')));
+    $('orders').addEventListener('focusin', e => showInfo(e.target.closest('select')));
   }
 
   function valid(s) {

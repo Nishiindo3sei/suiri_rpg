@@ -231,6 +231,47 @@
       { name: '力をためる', kind: 'howl', desc: '次の攻撃のダメージが2倍（重ねがけ不可）' },
     ],
   };
+  // 防衛（防御・回復）を多く使う問題用
+  MONSTERS.irongiant = {
+    name: '鉄の巨人', hp: 80,
+    skills: [
+      { name: '地鳴り', kind: 'aoe', power: 30, desc: '味方全体に30ダメージ' },
+      { name: '拳', kind: 'single', power: 40, desc: '味方1人に40ダメージ' },
+      { name: '力をためる', kind: 'howl', desc: '次の攻撃のダメージが2倍（重ねがけ不可）' },
+    ],
+  };
+  MONSTERS.toad = {
+    name: '毒の大ガエル', hp: 90,
+    skills: [
+      { name: '毒液', kind: 'aoe', power: 16, desc: '味方全体に16ダメージ' },
+      { name: '舌打ち', kind: 'single', power: 26, desc: '味方1人に26ダメージ' },
+      { name: 'ふくらむ', kind: 'howl', desc: '次の攻撃のダメージが2倍（重ねがけ不可）' },
+    ],
+  };
+  MONSTERS.gategiant = {
+    name: '門番の巨人', hp: 85,
+    skills: [
+      { name: '踏み鳴らし', kind: 'aoe', power: 28, desc: '味方全体に28ダメージ' },
+      { name: '棍棒', kind: 'single', power: 40, desc: '味方1人に40ダメージ' },
+      { name: 'うなる', kind: 'howl', desc: '次の攻撃のダメージが2倍（重ねがけ不可）' },
+    ],
+  };
+  MONSTERS.rockking = {
+    name: '巨岩の王', hp: 140,
+    skills: [
+      { name: '岩なだれ', kind: 'aoe', power: 28, desc: '味方全体に28ダメージ' },
+      { name: '押しつぶし', kind: 'single', power: 42, desc: '味方1人に42ダメージ' },
+      { name: '力をためる', kind: 'howl', desc: '次の攻撃のダメージが2倍（重ねがけ不可）' },
+    ],
+  };
+  MONSTERS.mountlord = {
+    name: '山の主', hp: 160,
+    skills: [
+      { name: '山鳴り', kind: 'aoe', power: 28, desc: '味方全体に28ダメージ' },
+      { name: '大拳', kind: 'single', power: 42, desc: '味方1人に42ダメージ' },
+      { name: '息を吸う', kind: 'howl', desc: '次の攻撃のダメージが2倍（重ねがけ不可）' },
+    ],
+  };
   // かばう用：攻撃した味方を2倍で焼く全体攻撃
   MONSTERS.avenger = {
     name: '報復の炎魔', hp: 185,
@@ -301,6 +342,7 @@
   function allyCodes(pr, i) {
     pr = pr || {};
     if (pr.noDefend) return allyCodes(Object.assign({}, pr, { noDefend: false }), i).filter(c => c !== ACT_DEFEND);   // 検証用：防御なし
+    if (pr.noHeal) return allyCodes(Object.assign({}, pr, { noHeal: false }), i).filter(c => c < ACT_HEAL || c > ACT_HEAL + 2);   // 検証用：回復なし
     if (ALLIES[i].canHeal) {
       const c = [ACT_ATTACK, ACT_DEFEND, 2, 3, 4];
       if (pr.revive) c.push(ACT_REVIVE, ACT_REVIVE + 1);   // 僧侶が自分を蘇生することはできない
