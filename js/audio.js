@@ -20,6 +20,18 @@
   let ctx = null, bgmGain = null, seGain = null, bgmBuf = null, bgmSrc = null;
   const buffers = {};
 
+  // file:// で開いたときは fetch で音声を読めない（Chrome の制限）ので、<audio> 要素で鳴らす
+  let elMode = root.location && root.location.protocol === 'file:';
+  let bgmEl = null;
+  const srcOf = file => 'audio/' + file + '.mp3';
+  function useElements() {
+    if (bgmEl) return;
+    elMode = true;
+    bgmEl = new Audio(srcOf(BGM_FILE));
+    bgmEl.loop = true; bgmEl.preload = 'auto';
+    for (const f of Object.values(FILES)) { const a = new Audio(srcOf(f)); a.preload = 'auto'; }   // 先読み
+  }
+
   const fetchBuf = file => fetch('audio/' + file + '.mp3').then(r => { if (!r.ok) throw new Error(file); return r.arrayBuffer(); })
     .then(a => new Promise((ok, ng) => ctx.decodeAudioData(a, ok, ng)));
 
@@ -37,6 +49,7 @@
   }
 
   function ensure() {
+    if (elMode) { useElements(); return; }
     if (ctx) return;
     const AC = root.AudioContext || root.webkitAudioContext;
     if (!AC) return;
@@ -44,10 +57,18 @@
     bgmGain = ctx.createGain(); bgmGain.gain.value = 0; bgmGain.connect(ctx.destination);
     seGain = ctx.createGain(); seGain.gain.value = cfg.se; seGain.connect(ctx.destination);
     for (const [k, f] of Object.entries(FILES)) fetchBuf(f).then(b => { buffers[k] = b; }).catch(() => {});
-    fetchBuf(BGM_FILE).then(b => { bgmBuf = trim(b); startBgm(); }).catch(() => {});
+    // 読み込めなければ <audio> 要素に切り替える
+    fetchBuf(BGM_FILE).then(b => { bgmBuf = trim(b); startBgm(); })
+      .catch(() => { useElements(); if (cfg.on) startBgm(); });
   }
 
   function startBgm() {
+    if (elMode) {
+      if (!cfg.on || !bgmEl) return;
+      bgmEl.volume = cfg.bgm;
+      const pr = bgmEl.play(); if (pr && pr.catch) pr.catch(() => {});
+      return;
+    }
     if (!cfg.on || !ctx || !bgmBuf || bgmSrc) return;
     bgmSrc = ctx.createBufferSource();
     bgmSrc.buffer = bgmBuf; bgmSrc.loop = true;
@@ -59,6 +80,7 @@
     bgmGain.gain.linearRampToValueAtTime(cfg.bgm, t + 1.5);
   }
   function stopBgm() {
+    if (elMode) { if (bgmEl) bgmEl.pause(); return; }
     if (!bgmSrc) return;
     const src = bgmSrc, t = ctx.currentTime;
     bgmSrc = null;
@@ -70,6 +92,11 @@
 
   // 効果音を鳴らす。delay 秒後に鳴らせる
   function se(name, delay) {
+    if (elMode) {
+      if (!cfg.on || !FILES[name]) return;
+      setTimeout(() => { const a = new Audio(srcOf(FILES[name])); a.volume = cfg.se; const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); }, (delay || 0) * 1000);
+      return;
+    }
     if (!cfg.on || !ctx || !buffers[name]) return;
     const src = ctx.createBufferSource();
     src.buffer = buffers[name];
@@ -82,7 +109,7 @@
     cfg.on = v;
     saveCfg();
     if (v) { ensure(); if (ctx) ctx.resume(); startBgm(); }
-    else if (ctx) stopBgm();
+    else stopBgm();
     render();
   }
 
@@ -104,6 +131,7 @@
     ui.querySelector('#sndOn').addEventListener('click', e => { e.stopPropagation(); setOn(!cfg.on); });
     ui.querySelector('#sndBgm').addEventListener('input', e => {
       cfg.bgm = +e.target.value; saveCfg();
+      if (bgmEl) bgmEl.volume = cfg.bgm;
       if (ctx && bgmSrc) { bgmGain.gain.cancelScheduledValues(ctx.currentTime); bgmGain.gain.setValueAtTime(cfg.bgm, ctx.currentTime); }
     });
     ui.querySelector('#sndSe').addEventListener('input', e => {
@@ -124,12 +152,13 @@
 
   // タブを離れている間は止める
   document.addEventListener('visibilitychange', () => {
+    if (bgmEl) { if (document.hidden) bgmEl.pause(); else if (cfg.on) startBgm(); }
     if (!ctx) return;
     if (document.hidden) ctx.suspend(); else if (cfg.on) ctx.resume();
   });
 
   // 動作確認用：再生の状態
-  const status = () => ({ ctx: ctx ? ctx.state : 'none', bgm: !!bgmSrc, loaded: Object.keys(buffers).length,
+  const status = () => ({ elMode, bgmEl: bgmEl ? (bgmEl.paused ? 'paused' : 'playing') : 'none', ctx: ctx ? ctx.state : 'none', bgm: !!bgmSrc, loaded: Object.keys(buffers).length,
     bgmSec: bgmBuf ? +bgmBuf.duration.toFixed(2) : 0 });
   root.Sound = { se, mount, status, get on() { return cfg.on; } };
 })(window);
