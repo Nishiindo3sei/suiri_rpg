@@ -104,23 +104,24 @@ function makeTruthBound(pr, truth, turns) {
 const DEF_CODES = new Set([E.ACT_DEFEND, 2, 3, 4, E.ACT_TAUNT, E.ACT_COVER + 1, E.ACT_COVER + 2, E.ACT_REVIVE, E.ACT_REVIVE + 1, E.ACT_PRAY]);
 // 勝てる指示のうち、防衛系の行動がいちばん少ないものの個数（勝てなければ Infinity）
 // 勝負がついた後のターンは数えない
-function minDefense(truth, pr) {
+function minDefense(truth, pr, wantMax) {
   const cfg = E.cfgOf(pr);
   const tb = makeTruthBound(pr, truth, cfg.turns);
   const memo = Array.from({ length: cfg.turns }, () => new Map());
   const rec = (t, st, ps) => {
     if (st.end === 1) return 0;
-    if (st.end === 2 || t >= cfg.turns) return Infinity;
-    if (tb(st, t) < st.ehp) return Infinity;
+    const NG = wantMax ? -Infinity : Infinity;
+    if (st.end === 2 || t >= cfg.turns) return NG;
+    if (tb(st, t) < st.ehp) return NG;
     const k = bits(ps) + '|' + E.stateKey(st);
     const m = memo[t];
     if (m.has(k)) return m.get(k);
-    let best = Infinity;
+    let best = NG;
     for (const c of turnCombos(pr, ps)) {
       const ns = E.step(E.cloneState(st), t, c, truth, cfg, null);
       const d = c.reduce((n, x, i) => n + (DEF_CODES.has(x) && st.hp[i] > 0 && !st.stun[i] ? 1 : 0), 0);
       const r = d + rec(t + 1, ns, nextPlanStun(ps, c));
-      if (r < best) best = r;
+      if (wantMax ? r > best : r < best) best = r;
     }
     m.set(k, best);
     return best;

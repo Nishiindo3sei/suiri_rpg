@@ -11,8 +11,11 @@
   const KEY = 'kiri-senkyo-audio';
   const cfg = { on: false, bgm: 0.45, se: 0.7 };
   try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* 読めなければ既定値 */ }
-  cfg.on = false;   // 自動再生の制限があるので、開いた直後は必ず OFF から
-  const saveCfg = () => { try { localStorage.setItem(KEY, JSON.stringify({ bgm: cfg.bgm, se: cfg.se })); } catch (e) { /* 保存できなくても動く */ } };
+  // 前回 ON だったかを覚えておく。ブラウザの自動再生の制限で、開いた直後には鳴らせないので、
+  // ページ上の最初のクリックやキー操作で鳴らし始める
+  let pending = !!cfg.on;
+  cfg.on = false;
+  const saveCfg = () => { try { localStorage.setItem(KEY, JSON.stringify({ bgm: cfg.bgm, se: cfg.se, on: cfg.on || pending })); } catch (e) { /* 保存できなくても動く */ } };
 
   let ctx = null, bgmGain = null, seGain = null, bgmBuf = null, bgmSrc = null;
   const buffers = {};
@@ -75,7 +78,9 @@
   }
 
   function setOn(v) {
+    pending = false;
     cfg.on = v;
+    saveCfg();
     if (v) { ensure(); if (ctx) ctx.resume(); startBgm(); }
     else if (ctx) stopBgm();
     render();
@@ -86,7 +91,7 @@
   function render() {
     if (!ui) return;
     const b = ui.querySelector('#sndOn');
-    b.textContent = cfg.on ? '♪ 音：ON' : '♪ 音：OFF';
+    b.textContent = cfg.on ? '♪ 音：ON' : pending ? '♪ 音：ON（画面を操作すると鳴る）' : '♪ 音：OFF';
     b.setAttribute('aria-pressed', String(cfg.on));
   }
   function mount(before) {
@@ -108,6 +113,14 @@
     ui.querySelector('#sndSe').addEventListener('change', () => se('cursor'));
     render();
   }
+
+  const resumeOnGesture = e => {
+    if (!pending) return;
+    if (e && e.target && e.target.closest && e.target.closest('#sndOn')) return;   // ボタン自体は setOn に任せる
+    setOn(true);
+  };
+  document.addEventListener('pointerdown', resumeOnGesture, true);
+  document.addEventListener('keydown', resumeOnGesture, true);
 
   // タブを離れている間は止める
   document.addEventListener('visibilitychange', () => {
