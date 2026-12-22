@@ -86,7 +86,9 @@
   }
   const solvedIn = k => ST[k].titles.filter(x => S.byTitle[x] && S.byTitle[x].cleared).length;
   // 前のステージを1問でも解けば次が開く（別解は解かなくてよい）
-  const unlocked = k => k === 0 || solvedIn(k - 1) > 0;
+  // デバッグ中は全ステージを開けておく（本番では false にする）
+  const DEBUG_OPEN_ALL = true;
+  const unlocked = k => DEBUG_OPEN_ALL || k === 0 || solvedIn(k - 1) > 0;
   function renderProbs() {
     const curTitle = P[S.cur].title;
     $('probs').innerHTML = ST.map((g, k) => {
@@ -94,7 +96,9 @@
       const solved = solvedIn(k);
       if (!unlocked(k)) return `<button data-stage="${k}" disabled><span>${g.name}</span><small>前のステージを解くと開く</small></button>`;
       const label = t ? esc(shownName(t)) : 'まだ挑んでいない';
-      return `<button data-stage="${k}" aria-current="${g.titles.includes(curTitle)}"><span>${g.name}</span><small>${label}${solved ? ` ・ <span class="clr">${solved}/${g.titles.length}問 解決</span>` : ''}</small></button>`;
+      // 候補問題ごとのクリア状況（✓ がクリア済み）
+      const marks = g.titles.map((x, j) => S.byTitle[x] && S.byTitle[x].cleared ? `<span class="clr">${k + 1}-${j + 1}✓</span>` : `<span class="nclr">${k + 1}-${j + 1}</span>`).join(' ');
+      return `<button data-stage="${k}" aria-current="${g.titles.includes(curTitle)}"><span>${g.name}${solved ? ` <span class="clr">${solved}/${g.titles.length}</span>` : ''}</span><small>いま：${label}</small><small class="marks">${marks}</small></button>`;
     }).join('');
     $('arch').innerHTML = P.map((p, i) => stageOf(p.title) >= 0 ? '' :
       `<button data-p="${i}" aria-current="${i === S.cur}"><span>${esc(p.title)}</span><small>${esc(p.stage)}${status(p.title)}</small></button>`).join('');
