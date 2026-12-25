@@ -54,7 +54,14 @@ header .lead{max-width:40em;color:var(--mute)}
 @media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
 .memo-col{position:sticky;top:12px}
 @media(max-width:1100px){.memo-col{position:static}}
-.memo-col textarea{height:calc(100vh - 120px);min-height:480px}
+.memo-col textarea{height:calc(100vh - 470px);min-height:240px}
+.kaname{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:14px}
+.kname{display:flex;gap:10px;align-items:center}
+.kname svg{width:52px;height:52px;flex:none}
+.kname small{display:block;color:var(--mute);font-size:13px}
+.kaname .say{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:#efe4cc;color:#2a1e14;font-size:15px;line-height:1.6;position:relative}
+.kaname .say::before{content:"";position:absolute;top:-8px;left:20px;border:8px solid transparent;border-top:0;border-bottom-color:#efe4cc}
+.hintlog{margin:6px 0 0;padding-left:1.4em;font-size:14px;color:var(--mute);max-height:150px;overflow:auto}
 @media(max-width:1100px){.memo-col textarea{height:auto;min-height:360px}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
 .intro{color:var(--mute);margin-bottom:12px}
@@ -242,6 +249,16 @@ footer{color:var(--mute);font-size:14px}
       </div>
 
       <div class="memo-col">
+        <div class="kaname">
+          <div class="kname">
+            <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="#2e261f"/><circle cx="32" cy="14" r="7" fill="#1a1410"/><path d="M14 34q0-18 18-18t18 18v6H14z" fill="#1a1410"/><ellipse cx="32" cy="36" rx="14" ry="13" fill="#f1dcc0"/><path d="M18 32q6-10 14-10t14 10q-6-4-14-4t-14 4z" fill="#1a1410"/><path d="M24 34q3-2 6 0M34 34q3-2 6 0" stroke="#1a1410" stroke-width="2" fill="none"/><path d="M28 43q4 3 8 0" stroke="#b8382a" stroke-width="2" fill="none"/><path d="M14 64q2-12 18-14q16 2 18 14z" fill="#3a4a7a"/><path d="M26 50l6 8 6-8" stroke="#e2b45a" stroke-width="2" fill="none"/></svg>
+            <div><b>要（かなめ）</b><small>傀儡師。おぬしの師匠</small></div>
+          </div>
+          <p class="say" id="kanameSay" aria-live="polite"></p>
+          <div class="row" style="margin-top:8px"><button id="praise" class="small">要を褒める</button><span class="note" id="hintCount"></span></div>
+          <p class="note" style="margin-top:6px">褒めるたびに、調子に乗った要が手の内を1つ漏らす（外れの候補 → 相手の行動 → 勝てる指示の順）。</p>
+          <ol class="hintlog" id="hintLog"></ol>
+        </div>
         <h2>推理メモ</h2>
         <p class="note">問題ごとに保存される。</p>
         <textarea id="memo" placeholder="例：与ダメージが8少ない → 物理半減のターンがある？"></textarea>
@@ -269,9 +286,10 @@ footer{color:var(--mute);font-size:14px}
 
 <footer class="band"><div class="wrap">本編は全10ステージ。問題名はクリアするまで「2-3」のような番号で表示する。各ステージの候補問題から1問を出題し、1問解けば次のステージが開く。履歴・メモ・クリア状況はこのブラウザに保存される。効果音：効果音ラボ／音楽：甘茶の音楽工房「平安ノ宵」</div></footer>
 
-<script src="js/engine.js?v=20261226c"></script>
-<script src="js/problems.js?v=20261226c"></script>
-<script src="js/audio.js?v=20261226c"></script>
-<script src="js/game.js?v=20261226c"></script>
+<script src="js/engine.js?v=20261226e"></script>
+<script src="js/problems.js?v=20261226e"></script>
+<script src="js/answers.js?v=20261226e"></script>
+<script src="js/audio.js?v=20261226e"></script>
+<script src="js/game.js?v=20261226e"></script>
 </body>
 </html>

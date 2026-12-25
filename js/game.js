@@ -319,8 +319,72 @@
     const d = first.getBoundingClientRect().top - col.getBoundingClientRect().top;
     col.style.marginTop = Math.max(0, Math.round(d)) + 'px';
   }
+  // 「褒める」ヒント：要を褒めると、調子に乗って手の内を少しずつ漏らす
+  // 漏れる順番：外れの候補を1体ずつ → 相手の行動を1ターンずつ → 勝てる指示を1ターンずつ
+  const PRAISE = [
+    'む？ わしの人形を褒めるか。……ふふん、なかなか見る目があるではないか。',
+    'そうじゃろう、そうじゃろう！ この関節の留め金は、じい様にも作れなんだ細工じゃ！',
+    'もっと言うてよいぞ！ わしは天才じゃからな！',
+    'えへへ……じゃなくて、うむ！ 当然じゃ！',
+    'おぬし、弟子にしておくには惜しい口のうまさじゃのう！',
+    'よいよい、今日は機嫌がよいから特別に話してやろう！',
+    'わしの札の書き方はな、町の術師どもとは格が違うのじゃ！',
+    'ほ、褒めても何も出んぞ！ ……出んけど、聞け！',
+  ];
+  const hashStr = t => { let h = 7; for (const c of t) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+  function hintList(p) {
+    const list = [];
+    // 外れの候補（問題ごとに決まった順番）
+    const wrong = p.candidates.filter(id => id !== p.truth.monster);
+    const h = hashStr(p.title);
+    wrong.sort((x, y) => ((hashStr(x) ^ h) % 997) - ((hashStr(y) ^ h) % 997));
+    wrong.forEach((id, k) => {
+      const n = E.MONSTERS[id].name;
+      list.push({ log: `「${n}」は出ていない`, say: k % 2 === 0
+        ? `「${n}」？ あれは今朝ばらして手入れ中じゃ。今日の稽古には出しておらん。`
+        : `「${n}」はのう、札を書き直しておる最中でな、棚で寝ておる。……あっ、今のは聞かなかったことにせい！` });
+    });
+    // 相手の行動
+    const m = E.MONSTERS[p.truth.monster];
+    p.truth.actions.forEach((a, t) => {
+      const d = E.enemyActName(m, a);
+      list.push({ log: `${t + 1}ターン目：${d}`, say: `${t + 1}ターン目はな、「${d}」と札に書いておいたのじゃ。見事な順番じゃろう！` });
+    });
+    // 勝てる指示
+    const ans = window.ANSWERS && window.ANSWERS[p.title];
+    if (ans) {
+      const c = E.cfgOf(p);
+      const lg = E.simulate(ans, p.truth, true, 0, c).log || [];
+      for (let t = 0; t < c.turns; t++) {
+        const ev = lg[t];
+        if (!ev) break;   // 勝負がついた後のターン
+        const parts = [0, 1, 2].map(i => {
+          const tx = ev.allies[i] && ev.allies[i].text || '';
+          const what = /^戦闘不能/.test(tx) ? '（倒れている）' : /^反動で動けない/.test(tx) ? '（動けない）' : E.actName(ans[t * 3 + i]);
+          return `${E.ALLIES[i].name}「${what}」`;
+        }).join('・');
+        list.push({ log: `勝ち筋 ${t + 1}ターン目：${parts}`, say: `わしがおぬしなら、${t + 1}ターン目は ${parts} にするのう。……おぬし、なぜ書き留めておる？` });
+      }
+    }
+    return list;
+  }
+  function renderHint() {
+    const p = P[S.cur], st = ps();
+    const list = hintList(p);
+    const n = Math.min(st.praise || 0, list.length);
+    const btn = $('praise');
+    btn.disabled = n >= list.length && (st.praise || 0) > list.length;
+    let say;
+    if (!st.praise) say = 'なんじゃ、じろじろ見おって。稽古に集中せい。';
+    else if (st.praise > list.length) say = 'もう話すことは残っておらんぞ。……その、明日もちゃんと褒めるのじゃぞ？';
+    else say = PRAISE[(st.praise - 1) % PRAISE.length] + ' ' + list[n - 1].say;
+    $('kanameSay').textContent = say;
+    $('hintCount').textContent = `漏れた手の内：${n} / ${list.length}`;
+    $('hintLog').innerHTML = list.slice(0, n).map(x => `<li>${esc(x.log)}</li>`).join('');
+  }
+
   function renderAll() {
-    renderProbs(); renderDex(); renderOrders(); renderResult(); renderHist(); renderTruth();
+    renderProbs(); renderDex(); renderOrders(); renderResult(); renderHist(); renderTruth(); renderHint();
     alignOrders();
   }
   window.addEventListener('resize', alignOrders);
@@ -399,6 +463,12 @@
       else if (b.id === 'tnext') { step++; renderTruth(); playTurn(); }
     });
     $('memo').addEventListener('input', e => { ps().memo = e.target.value; save(); });
+    $('praise').addEventListener('click', () => {
+      const st = ps(), max = hintList(P[S.cur]).length;
+      if ((st.praise || 0) > max) return;
+      st.praise = (st.praise || 0) + 1;
+      save(); renderHint(); snd('back');
+    });
     // 指示のマスにカーソルやフォーカスがあるとき、その技の説明を下に出す
     const showInfo = el => {
       if (!el || !el.dataset) return;
