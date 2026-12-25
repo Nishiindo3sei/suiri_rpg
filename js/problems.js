@@ -59,6 +59,24 @@
       candidates: ['k_lizard', 'k_fox', 'k_giant', 'k_wolf', 'k_ninja'],
       truth: { monster: 'k_giant', actions: [{ s: 1, t: 1 }, { s: 1, t: 1 }, { s: 2, t: -1 }, { s: 0, t: -1 }] },
     },
+    {
+      title: '風切りの宿', stage: '性格の棚', taunt: true, cover: true, v2: true, minWins: 10, minIdent: 2,
+      intro: '棚に性格を持つ人形がそろった。送り狼（弱い者いじめ）、鎌鼬（仕返し）、烏天狗（隙を突く）、死神（回復を嫌う）。性格のない化け狐と大入道もまざっている。武者は挑発とかばうを使える。誰が攻撃し、誰が守り、誰を回復するかで、性格の違いを引き出そう。',
+      candidates: ['k_wolf', 'k_weasel', 'k_tengu', 'k_reaper', 'k_fox', 'k_giant'],
+      truth: { monster: 'k_tengu', actions: [{ s: 1, t: 1 }, { s: 0, t: -1 }, { s: 1, t: 2 }, { s: 1, t: 2 }] },
+    },
+    {
+      title: '鎌の音', stage: '性格の棚', taunt: true, cover: true, v2: true, minWins: 10, minIdent: 2,
+      intro: '棚に性格を持つ人形がそろった。送り狼（弱い者いじめ）、鎌鼬（仕返し）、烏天狗（隙を突く）、死神（回復を嫌う）。性格のない化け狐と大入道もまざっている。武者は挑発とかばうを使える。誰が攻撃し、誰が守り、誰を回復するかで、性格の違いを引き出そう。',
+      candidates: ['k_wolf', 'k_weasel', 'k_tengu', 'k_reaper', 'k_fox', 'k_giant'],
+      truth: { monster: 'k_weasel', actions: [{ s: 1, t: 0 }, { s: 1, t: 0 }, { s: 1, t: 0 }, { s: 1, t: 0 }] },
+    },
+    {
+      title: '黄泉の灯', stage: '性格の棚', taunt: true, cover: true, v2: true, minWins: 10, minIdent: 2,
+      intro: '棚に性格を持つ人形がそろった。送り狼（弱い者いじめ）、鎌鼬（仕返し）、烏天狗（隙を突く）、死神（回復を嫌う）。性格のない化け狐と大入道もまざっている。武者は挑発とかばうを使える。誰が攻撃し、誰が守り、誰を回復するかで、性格の違いを引き出そう。',
+      candidates: ['k_wolf', 'k_weasel', 'k_tengu', 'k_reaper', 'k_fox', 'k_giant'],
+      truth: { monster: 'k_reaper', actions: [{ s: 1, t: 1 }, { s: 1, t: 2 }, { s: 0, t: -1 }, { s: 1, t: 1 }] },
+    },
     // ===== ここから旧本編（パズル重視枠）=====
     {
       title: '霧の門番', stage: '序盤',
@@ -288,7 +306,7 @@
     { name: '第5問', titles: ['双剣の舞', '岩山の門'] },
     { name: '第6問', titles: ['竜の吐息'] },
     { name: '第7問', titles: ['死神の庭'] },
-    { name: '第8問', titles: ['長い行軍', '地鳴りの平原', '岩なだれの谷'] },
+    { name: '第8問', titles: ['風切りの宿', '鎌の音', '黄泉の灯'] },
     { name: '第9問', titles: ['影縫いの夜', '炎魔の祭壇', '燃える尖塔'] },
     { name: '第10問', titles: ['底なし沼'] },
   ];

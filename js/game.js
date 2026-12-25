@@ -82,7 +82,7 @@
     rockking: recolor(SPRITES.giant, [['#5a5f78', '#8a7a4a'], ['#c9a27a', '#b89a6a'], ['#ffd27a', '#ff9a4a']]),
     mountlord: recolor(SPRITES.giant, [['#5a5f78', '#2e4a52'], ['#c9a27a', '#e8e0d0'], ['#ffd27a', '#9be7ff']]),
   });
-  Object.assign(SPRITES, { k_lizard: SPRITES.lizard, k_fox: SPRITES.sorcerer, k_giant: SPRITES.giant, k_mud: SPRITES.slime, k_ninja: SPRITES.assassin, k_wolf: SPRITES.wolf });
+  Object.assign(SPRITES, { k_lizard: SPRITES.lizard, k_fox: SPRITES.sorcerer, k_giant: SPRITES.giant, k_mud: SPRITES.slime, k_ninja: SPRITES.assassin, k_wolf: SPRITES.wolf, k_weasel: SPRITES.duelist, k_tengu: SPRITES.archer, k_reaper: SPRITES.reaper });
   // 命令の札（どの人形にも貼ってある）
   const FUDA = '<g transform="translate(82 3) rotate(8)"><rect width="11" height="18" rx="1" fill="#efe4cc" stroke="#8a6a46" stroke-width=".6"/><path d="M3 4h5M5.5 4v10M3 9h5M3 13h5" stroke="#b8382a" stroke-width="1.2"/></g>';
   const sprite = id => `<svg viewBox="0 0 100 80" aria-hidden="true">${SPRITES[id] || ''}${SPRITES[id] ? FUDA : ''}</svg>`;

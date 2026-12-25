@@ -314,6 +314,12 @@
   const TRAITS = {
     bully: { name: '弱い者いじめ', aim: 'HPがいちばん低い味方に',
       desc: '単体攻撃は、そのときHPがいちばん低い味方を狙う（倒れている味方は除く。同じなら武者→陰陽師→薬師の順。挑発されているときは挑発が優先）' },
+    revenge: { name: '仕返し', aim: 'いちばん多く攻撃した味方に',
+      desc: '単体攻撃は、そのターンにいちばん多くダメージを与えた味方を狙う（同じなら武者→陰陽師→薬師の順。だれも与えていなければ、倒れていない中で順番が最初の味方。挑発が優先）' },
+    hateheal: { name: '回復を嫌う',
+      desc: 'そのターンに回復か蘇生を受けた味方がいれば、単体攻撃はその味方を狙う（いなければ台本どおり。挑発が優先）' },
+    opportunist: { name: '隙を突く',
+      desc: '単体攻撃で狙った味方が防御していたら、防御していない味方に狙いを変える（武者→陰陽師→薬師の順で最初の者。全員が防御していれば変えない。挑発が優先）' },
   };
   const autoTarget = m => !!(m.trait && TRAITS[m.trait] && TRAITS[m.trait].aim);
   // 生きている味方のうちHPがいちばん低い者（同じなら番号の小さいほう）
@@ -419,6 +425,8 @@
     const defending = [false, false, false];
     let taunting = false, countering = false, covered = -1, jammed = false, reversing = false;
     const attacked = [false, false, false];   // このターンに攻撃した味方（報復の炎で2倍）
+    const dmgBy = [0, 0, 0];                  // このターンに各味方が与えたダメージ（仕返し）
+    const healed = [false, false, false];     // このターンに回復・蘇生を受けた味方（回復を嫌う）
     for (let i = 0; i < 3; i++) {
       if (hp[i] <= 0 || st.stun[i]) continue;
       if (codes[i] === ACT_DEFEND) defending[i] = true;
@@ -451,7 +459,7 @@
         if (halved) d = Math.floor(d / 2);
         const dodged = dodge && a.type === 'phys';
         if (dodged) { d = 0; dodge = false; }
-        st.ehp -= d; st.dealt += d;
+        st.ehp -= d; st.dealt += d; dmgBy[i] += d;
         if (ev) ev.allies.push({ text: (sutemi ? 'すてみ' : smash ? '渾身の一撃' : '攻撃') + (boost ? '（呪力ため）' : '') + ' → ' + (dodged ? '見切られて0ダメージ' : d + 'ダメージ' + (halved ? '（半減）' : '')) });
       } else if (code === ACT_JAM) {
         jammed = true; nextStun[i] = true;
@@ -463,7 +471,7 @@
       } else if (code >= ACT_REVIVE && code < ACT_REVIVE + 3) {
         const tg = code - ACT_REVIVE;
         if (hp[tg] <= 0) {
-          hp[tg] = Math.floor(cfg.hp[tg] / 2); st.charged[tg] = false;
+          hp[tg] = Math.floor(cfg.hp[tg] / 2); st.charged[tg] = false; healed[tg] = true;
           if (ev) ev.allies.push({ text: ALLIES[tg].name + 'を蘇生 → HP' + hp[tg] });
         } else if (ev) ev.allies.push({ text: ALLIES[tg].name + 'を蘇生 → 失敗（倒れていない）' });
       } else if (code === ACT_PRAY) {
@@ -483,7 +491,7 @@
         const tg = code - ACT_HEAL;
         if (hp[tg] > 0) {
           const before = hp[tg];
-          hp[tg] = Math.min(cfg.hp[tg], hp[tg] + a.heal);
+          hp[tg] = Math.min(cfg.hp[tg], hp[tg] + a.heal); healed[tg] = true;
           if (ev) ev.allies.push({ text: ALLIES[tg].name + 'を回復 → +' + (hp[tg] - before) });
         } else if (ev) ev.allies.push({ text: ALLIES[tg].name + 'を回復 → 失敗（戦闘不能）' });
       }
@@ -533,8 +541,25 @@
       if (enraged) power = Math.floor(power * 1.5);
       const parts = [];
       // 性格で狙いが決まる場合（挑発は性格より優先）
-      let aim = ea.t;
-      if (sk.kind === 'single' && m.trait === 'bully') aim = weakest(hp);
+      let aim = ea.t, traitNote = '';
+      if (sk.kind === 'single' && m.trait) {
+        const alive = [0, 1, 2].filter(i => hp[i] > 0);
+        if (m.trait === 'bully') { aim = weakest(hp); traitNote = '弱い者いじめで'; }
+        else if (m.trait === 'revenge') {
+          let best = -1;
+          for (const i of alive) if (dmgBy[i] > 0 && (best < 0 || dmgBy[i] > dmgBy[best])) best = i;
+          aim = best >= 0 ? best : (alive[0] ?? 0);
+          traitNote = best >= 0 ? '仕返しで' : '';
+        } else if (m.trait === 'hateheal') {
+          const h = alive.find(i => healed[i]);
+          if (h !== undefined && h !== aim) { aim = h; traitNote = '回復を嫌って'; }
+        } else if (m.trait === 'opportunist') {
+          if (defending[aim] && hp[aim] > 0) {
+            const o = alive.find(i => !defending[i]);
+            if (o !== undefined) { aim = o; traitNote = '隙を突いて'; }
+          }
+        }
+      }
       let targets = sk.kind === 'aoe' ? [0, 1, 2] : new Array(sk.hits || 1).fill(aim);
       const drawn = sk.kind === 'single' && !sk.pierce && taunting && hp[0] > 0 && aim !== 0;
       if (drawn) targets = targets.map(() => 0);
@@ -555,7 +580,7 @@
           parts.push('武者の反撃 → ' + COUNTER_DMG + 'ダメージ');
         }
       }
-      etext = enemyActName(m, ea) + (drawn ? '（挑発で武者へ）' : '') + (howled ? '［2倍］' : '') + (enraged ? '［逆上］' : '') + ' → ' + parts.join('、');
+      etext = enemyActName(m, ea) + (drawn ? '（挑発で武者へ）' : traitNote && sk.kind === 'single' ? '（' + traitNote + ALLIES[aim].name + 'へ）' : '') + (howled ? '［2倍］' : '') + (enraged ? '［逆上］' : '') + ' → ' + parts.join('、');
     }
     // 灼熱：ターンの終わりに生きている味方全員へ
     if (st.burn && st.ehp > 0) {
@@ -635,6 +660,30 @@
     ],
   };
   // 第4問〜：性格つき
+  MONSTERS.k_weasel = {
+    name: '鎌鼬', hp: 100, trait: 'revenge',
+    skills: [
+      { name: 'つむじ風', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
+      { name: '鎌突き', kind: 'single', power: 24, desc: '味方1人に24ダメージ' },
+      { name: '風をまとう', kind: 'guard', phys: true, magic: false, desc: 'そのターンに受ける物理ダメージが半分' },
+    ],
+  };
+  MONSTERS.k_tengu = {
+    name: '烏天狗', hp: 105, trait: 'opportunist',
+    skills: [
+      { name: '羽の雨', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
+      { name: '一矢', kind: 'single', power: 24, desc: '味方1人に24ダメージ' },
+      { name: '風を読む', kind: 'guard', phys: false, magic: true, desc: 'そのターンに受ける術ダメージが半分' },
+    ],
+  };
+  MONSTERS.k_reaper = {
+    name: '死神', hp: 105, trait: 'hateheal',
+    skills: [
+      { name: '黄泉の風', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
+      { name: '大鎌', kind: 'single', power: 24, desc: '味方1人に24ダメージ' },
+      { name: '魂を研ぐ', kind: 'howl', desc: '次の攻撃のダメージが2倍（重ねがけ不可）' },
+    ],
+  };
   MONSTERS.k_wolf = {
     name: '送り狼', hp: 100, trait: 'bully',
     skills: [
