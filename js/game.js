@@ -12,7 +12,7 @@
   let S = null;       // 保存する状態
   let step = 0;       // 真相再生の位置
 
-  const SHORT = { 0: '攻', 1: '防', 2: '回武', 3: '回火', 4: '回薬', 5: '溜', 6: '捨', 7: '挑', 9: '庇火', 10: '庇薬', 11: '反', 12: '渾', 13: '妨', 14: '蘇武', 15: '蘇火', 17: '祈', 18: '転' };
+  const SHORT = { 0: '攻', 1: '防', 2: '回武', 3: '回陰', 4: '回薬', 5: '溜', 6: '捨', 7: '挑', 9: '庇陰', 10: '庇薬', 11: '反', 12: '渾', 13: '妨', 14: '蘇武', 15: '蘇陰', 17: '祈', 18: '転' };
   const cfg = () => E.cfgOf(P[S.cur]);
   // すてみの次のターンは動けない
   // すてみ・妨害の次のターンは動けない
@@ -82,6 +82,7 @@
     rockking: recolor(SPRITES.giant, [['#5a5f78', '#8a7a4a'], ['#c9a27a', '#b89a6a'], ['#ffd27a', '#ff9a4a']]),
     mountlord: recolor(SPRITES.giant, [['#5a5f78', '#2e4a52'], ['#c9a27a', '#e8e0d0'], ['#ffd27a', '#9be7ff']]),
   });
+  Object.assign(SPRITES, { k_lizard: SPRITES.lizard, k_fox: SPRITES.sorcerer, k_giant: SPRITES.giant, k_mud: SPRITES.slime, k_ninja: SPRITES.assassin, k_wolf: SPRITES.wolf });
   // 命令の札（どの人形にも貼ってある）
   const FUDA = '<g transform="translate(82 3) rotate(8)"><rect width="11" height="18" rx="1" fill="#efe4cc" stroke="#8a6a46" stroke-width=".6"/><path d="M3 4h5M5.5 4v10M3 9h5M3 13h5" stroke="#b8382a" stroke-width="1.2"/></g>';
   const sprite = id => `<svg viewBox="0 0 100 80" aria-hidden="true">${SPRITES[id] || ''}${SPRITES[id] ? FUDA : ''}</svg>`;
@@ -149,6 +150,7 @@
         <div class="hpv">HP ${m.hp}</div>
         <ul>${m.skills.map(s => `<li><b>${esc(s.name)}</b>：${esc(s.desc)}</li>`).join('')}</ul>
         ${m.rule ? `<div class="rule"><b>条件・${esc(m.rule.name)}</b>　${esc(m.rule.desc)}</div>` : ''}
+        ${m.trait && E.TRAITS[m.trait] ? `<div class="rule trait"><b>性格・${esc(E.TRAITS[m.trait].name)}</b>　${esc(E.TRAITS[m.trait].desc)}</div>` : ''}
       </div></div>`;
     }).join('');
   }
@@ -156,16 +158,16 @@
   // 描画：指示表
   // 技の説明（カーソルを合わせたとき・指示表の下に出す）
   const ACT_DESC = {
-    0: '攻撃：敵にダメージ（武者10・物理／火吹き15・術／薬師6・物理）。',
+    0: '攻撃：敵にダメージ（武者10・物理／陰陽師15・術／薬師6・物理）。',
     1: '防御：そのターンに受けるダメージが半分（端数切り捨て）。ターンの初めから効く。',
     heal: '回復：味方1人のHPを20回復（最大HPまで）。薬師は味方の最後に動くので、敵の攻撃の前に回復する。倒れている味方には効かない。',
-    5: '火種ため：そのターンは攻撃せず、次の攻撃が2倍。防御などをはさんでも攻撃するまで残る。敵の威圧で消える。',
+    5: '呪力ため：そのターンは攻撃せず、次の攻撃が2倍。防御などをはさんでも攻撃するまで残る。敵の威圧で消える。',
     6: 'すてみ：攻撃が2倍。次のターンは何もできない（防御もできない）。',
     7: '挑発：そのターンは攻撃せず、敵の単体攻撃をすべて武者に引き寄せる。挑発中に受けるダメージは0.75倍（全体攻撃も）。',
     cover: 'かばう：そのターンは攻撃せず、選んだ味方へのダメージ（全体攻撃の分も）を武者が代わりに受ける。',
     11: '反撃の構え：そのターンは攻撃せず、敵の単体攻撃を1回受けるたびに、倒れなければ15ダメージを返す。全体攻撃には返さない。',
     12: '渾身の一撃：2倍のダメージ。1戦闘に1回（2回目は何もできない）。',
-    13: '妨害：そのターンの敵の行動を止める（構え・見切りはターンの初めに効くので止められない）。次のターンは火吹きが動けない。1戦闘に1回。',
+    13: '妨害：そのターンの敵の行動を止める（構え・見切りはターンの初めに効くので止められない）。次のターンは陰陽師が動けない。1戦闘に1回。',
     revive: '蘇生：倒れている味方を最大HPの半分で起こす。薬師は味方の最後に動くので、起こした味方はそのターンは行動も防御もしない。敵の攻撃の前に起きるので、そのまま狙われることもある。',
     17: '祈り：次のターンの初め（全員の行動より前）に、生きている味方全員のHPを15回復。倒れている味方は回復しない。1戦闘に1回。',
     18: '反転：そのターン、敵の再生・大再生が回復ではなくダメージになる。',
@@ -274,7 +276,7 @@
       const t = a.text;
       if (/^(攻撃|すてみ|渾身の一撃)/.test(t)) seq.push(i === 1 ? 'magic' : 'slash');
       else if (/回復|祈り|蘇生/.test(t)) seq.push('cure');
-      else if (/防御|構え|挑発|かばう|反転|火種ため|妨害/.test(t)) seq.push('guard');
+      else if (/防御|構え|挑発|かばう|反転|呪力ため|妨害/.test(t)) seq.push('guard');
     });
     if (ev.enemy && !ev.enemy.skipped && /に\d/.test(ev.enemy.text)) seq.push('blow');
     if (ev.hpAfter.some((h, i) => h <= 0 && before[i] > 0)) seq.push('down');
@@ -344,8 +346,13 @@
         ? `「${n}」？ あれは今朝ばらして手入れ中じゃ。今日の稽古には出しておらん。`
         : `「${n}」はのう、札を書き直しておる最中でな、棚で寝ておる。……あっ、今のは聞かなかったことにせい！` });
     });
-    // 相手の行動
+    // 性格のある人形なら、行動の前に性格を自慢する
     const m = E.MONSTERS[p.truth.monster];
+    if (m.trait && E.TRAITS[m.trait]) {
+      const tr = E.TRAITS[m.trait];
+      list.push({ log: `正体の性格：${tr.name}`, say: `今日の人形にはな、「${tr.name}」の性格を札に書き込んである。性格を持たせられる傀儡師など、江戸にわししかおらんぞ！` });
+    }
+    // 相手の行動
     p.truth.actions.forEach((a, t) => {
       const d = E.enemyActName(m, a);
       list.push({ log: `${t + 1}ターン目：${d}`, say: `${t + 1}ターン目はな、「${d}」と札に書いておいたのじゃ。見事な順番じゃろう！` });

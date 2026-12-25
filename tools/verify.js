@@ -263,17 +263,25 @@ function smartPlayer(pr, verbose) {
   const total = totalPlans(pr);
   let sorties = 0;
   let plan = E.allAttack(cfg.turns);
+  // 特定の記録：正体が1体に決まった出撃の回数、正体が2体以上残るのに全員に勝てる指示があったか
+  const info = { identifiedAt: 0, monstersAfterFirst: 0, multiCommonWin: false, timeouts: 0 };
+  const monsOf = hs => new Set(hs.map(h => h.monster)).size;
   while (sorties < 10) {
     sorties++;
     const res = E.simulate(plan, pr.truth, false, 0, cfg);
     const key = keyNum(res);
     if (verbose) console.log(`  出撃${sorties}: ${fmtPlan(plan)} → ${E.outcomeKey(res)}`);
-    if (res.win) return { sorties, won: true };
+    if (res.win) return Object.assign({ sorties, won: true }, info);
     H = H.filter(h => keyNum(E.simulate(plan, h, false, 0, cfg)) === key);
-    if (verbose) console.log(`    残る仮説: ${H.length}`);
+    const nm = monsOf(H);
+    if (sorties === 1) info.monstersAfterFirst = nm;
+    if (nm === 1 && !info.identifiedAt) info.identifiedAt = sorties;
+    if (verbose) console.log(`    残る仮説: ${H.length}（正体の候補 ${nm}体）`);
     // 仮説が1つに絞れたら、数えあげから勝てる指示を直接組み立てる
     if (H.length === 1) { const w = countWins(H[0], pr, true); if (w) { plan = w; continue; } }
     const aw = findAllWin(H, pr);
+    if (aw && aw.timeout) info.timeouts++;
+    if (aw && !aw.timeout && nm >= 2) { info.multiCommonWin = true; if (verbose) console.log('    ！正体が絞れていないのに全員に勝てる指示がある'); }
     if (aw && !aw.timeout) { plan = aw; continue; }
     if (aw && aw.timeout && verbose) console.log('    （全仮説で勝てる指示の探索は時間切れ）');
     const poolSize = Math.min(total, Math.max(3000, Math.floor(4e7 / H.length)));
@@ -293,7 +301,7 @@ function smartPlayer(pr, verbose) {
     }
     plan = best;
   }
-  return { sorties, won: false };
+  return Object.assign({ sorties, won: false }, info);
 }
 
 // 新しく解禁した技がないと勝てないか（problem.requires に技の旗の名前）
@@ -319,7 +327,8 @@ function check(idx, deep) {
   console.log(`  全員攻撃: ${aa.win ? '勝利' : '敗北'} HP=${aa.hp.join(',')} 与ダメージ=${aa.dealt}`);
   const n = countWins(pr.truth, pr), total = totalPlans(pr);
   console.log(`  勝てる指示: ${n} / ${total}（${(n / total * 100).toFixed(4)}%）`);
-  let ok = n >= 1 && !aa.win && n / total < 0.005;
+  // 新本編（pr.v2）は勝ち筋を多めにしてよい（パズルは易しく、推理を主役にする）
+  let ok = pr.v2 ? (n >= (pr.minWins || 10) && !aa.win && n / total < 0.05) : (n >= 1 && !aa.win && n / total < 0.005);
   const ns = needsSkill(pr);
   if (pr.minDef) {
     const md = minDefense(pr.truth, pr);
@@ -334,6 +343,10 @@ function check(idx, deep) {
     const sp = smartPlayer(pr, true);
     console.log(`  賢いプレイヤー: ${sp.won ? sp.sorties + '回目の出撃で勝利' : '勝てず'}`);
     ok = ok && sp.won && sp.sorties <= 6;
+    if (pr.v2) {
+      console.log(`  特定：全員攻撃の後に残る正体 ${sp.monstersAfterFirst}体／正体が決まった出撃 ${sp.identifiedAt || '（決まらないまま勝利）'}回目／絞れていないのに全員に勝てる指示 ${sp.multiCommonWin ? 'あり' : 'なし'}${sp.timeouts ? '（時間切れ' + sp.timeouts + '回）' : ''}`);
+      ok = ok && sp.monstersAfterFirst >= 2 && !sp.multiCommonWin && sp.identifiedAt >= (pr.minIdent || 2);
+    }
   }
   return ok;
 }

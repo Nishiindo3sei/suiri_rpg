@@ -7,15 +7,15 @@
   // 味方
   const ALLIES = [
     { id: 'warrior', name: '武者', maxHp: 40, atk: 10, type: 'phys', canHeal: false },
-    { id: 'mage', name: '火吹き', maxHp: 30, atk: 15, type: 'magic', canHeal: false },
+    { id: 'mage', name: '陰陽師', maxHp: 30, atk: 15, type: 'magic', canHeal: false },
     { id: 'priest', name: '薬師', maxHp: 30, atk: 6, type: 'phys', canHeal: true, heal: 20 },
   ];
 
   // 味方の行動コード：0=攻撃 1=防御 2..4=回復（対象 0..2）
-  // 5=火種ため（火吹き。問題の charge で解禁） 6=すてみ（武者。sutemi で解禁） 18=反転（薬師。reverse で解禁）
+  // 5=呪力ため（陰陽師。問題の charge で解禁） 6=すてみ（武者。sutemi で解禁） 18=反転（薬師。reverse で解禁）
   // 7=挑発（武者。taunt）
   // 8..10=かばう（武者。対象 0..2、ただし自分は不可。cover） 11=反撃の構え（武者。counter）
-  // 12=渾身の一撃（武者。1戦闘1回。smash） 13=妨害（火吹き。1戦闘1回、次のターン動けない。jam）
+  // 12=渾身の一撃（武者。1戦闘1回。smash） 13=妨害（陰陽師。1戦闘1回、次のターン動けない。jam）
   // 14..16=蘇生（薬師。対象 0..2。revive） 17=祈り（薬師。1戦闘1回。pray）
   const ACT_ATTACK = 0, ACT_DEFEND = 1, ACT_HEAL = 2, ACT_CHARGE = 5, ACT_SUTEMI = 6, ACT_TAUNT = 7;
   const ACT_COVER = 8, ACT_COUNTER = 11, ACT_SMASH = 12, ACT_JAM = 13, ACT_REVIVE = 14, ACT_PRAY = 17, ACT_REVERSE = 18;
@@ -117,7 +117,7 @@
       skills: [
         { name: '狐火', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
         { name: '呪い', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
-        { name: '威圧', kind: 'dispel', desc: '火吹きの火種ためを消す' },
+        { name: '威圧', kind: 'dispel', desc: '陰陽師の呪力ためを消す' },
       ],
     },
     warlord: {
@@ -281,7 +281,7 @@
       { name: '火の粉', kind: 'aoe', power: 10, desc: '味方全体に10ダメージ' },
     ],
   };
-  // 長期戦の終盤（すてみ・火種ため・反転）
+  // 長期戦の終盤（すてみ・呪力ため・反転）
   MONSTERS.bigironknight = variant('ironknight', '鋼の大具足', 212);
   MONSTERS.biggolem = variant('rockgolem', '城ぬりかべ', 212);
   MONSTERS.swamplord = {
@@ -302,16 +302,31 @@
   function enemyOptions(monster) {
     const opts = [];
     monster.skills.forEach((sk, i) => {
-      if (sk.kind === 'single') for (let t = 0; t < 3; t++) opts.push({ s: i, t });
+      // 狙いが性格で決まる人形は、台本に狙いを持たない（t=0 を代わりに置く）
+      if (sk.kind === 'single' && autoTarget(monster)) opts.push({ s: i, t: 0 });
+      else if (sk.kind === 'single') for (let t = 0; t < 3; t++) opts.push({ s: i, t });
       else opts.push({ s: i, t: -1 });
     });
     return opts;
   }
 
+  // 性格（人形ごとに1つ。人形帳に書く）
+  const TRAITS = {
+    bully: { name: '弱い者いじめ', aim: 'HPがいちばん低い味方に',
+      desc: '単体攻撃は、そのときHPがいちばん低い味方を狙う（倒れている味方は除く。同じなら武者→陰陽師→薬師の順。挑発されているときは挑発が優先）' },
+  };
+  const autoTarget = m => !!(m.trait && TRAITS[m.trait] && TRAITS[m.trait].aim);
+  // 生きている味方のうちHPがいちばん低い者（同じなら番号の小さいほう）
+  function weakest(hp) {
+    let best = -1;
+    for (let i = 0; i < 3; i++) if (hp[i] > 0 && (best < 0 || hp[i] < hp[best])) best = i;
+    return best < 0 ? 0 : best;
+  }
+
   function actName(code) {
     if (code === ACT_ATTACK) return '攻撃';
     if (code === ACT_DEFEND) return '防御';
-    if (code === ACT_CHARGE) return '火種ため';
+    if (code === ACT_CHARGE) return '呪力ため';
     if (code === ACT_REVERSE) return '反転';
     if (code === ACT_SUTEMI) return 'すてみ';
     if (code === ACT_TAUNT) return '挑発';
@@ -326,6 +341,7 @@
 
   function enemyActName(monster, a) {
     const sk = monster.skills[a.s];
+    if (sk.kind === 'single' && autoTarget(monster)) return TRAITS[monster.trait].aim + sk.name;
     if (sk.kind === 'single') return ALLIES[a.t].name + 'に' + sk.name;
     return sk.name;
   }
@@ -436,7 +452,7 @@
         const dodged = dodge && a.type === 'phys';
         if (dodged) { d = 0; dodge = false; }
         st.ehp -= d; st.dealt += d;
-        if (ev) ev.allies.push({ text: (sutemi ? 'すてみ' : smash ? '渾身の一撃' : '攻撃') + (boost ? '（火種ため）' : '') + ' → ' + (dodged ? '見切られて0ダメージ' : d + 'ダメージ' + (halved ? '（半減）' : '')) });
+        if (ev) ev.allies.push({ text: (sutemi ? 'すてみ' : smash ? '渾身の一撃' : '攻撃') + (boost ? '（呪力ため）' : '') + ' → ' + (dodged ? '見切られて0ダメージ' : d + 'ダメージ' + (halved ? '（半減）' : '')) });
       } else if (code === ACT_JAM) {
         jammed = true; nextStun[i] = true;
         if (ev) ev.allies.push({ text: '妨害（敵の行動を止める。次のターンは動けない）' });
@@ -455,7 +471,7 @@
         if (ev) ev.allies.push({ text: '祈り（次のターンの初めに全員を' + PRAY_HEAL + '回復）' });
       } else if (code === ACT_CHARGE) {
         st.charged[i] = true;
-        if (ev) ev.allies.push({ text: '火種ため（次の攻撃が' + CHARGE_MULT + '倍）' });
+        if (ev) ev.allies.push({ text: '呪力ため（次の攻撃が' + CHARGE_MULT + '倍）' });
       } else if (code === ACT_REVERSE) {
         reversing = true;
         if (ev) ev.allies.push({ text: '反転（このターン、敵の回復はダメージになる）' });
@@ -499,7 +515,7 @@
     } else if (sk.kind === 'dispel') {
       const lost = [0, 1, 2].filter(i => st.charged[i] && hp[i] > 0).map(i => ALLIES[i].name);
       st.charged[0] = st.charged[1] = st.charged[2] = false;
-      etext = sk.name + (lost.length ? ' → ' + lost.join('・') + 'のためた火種が消えた' : '（ためた火種なし）');
+      etext = sk.name + (lost.length ? ' → ' + lost.join('・') + 'のためた呪力が消えた' : '（ためた呪力なし）');
     } else if (sk.kind === 'howl') {
       st.howl = true;
       etext = sk.name;
@@ -516,8 +532,11 @@
       const enraged = m.rule && m.rule.kind === 'enrage' && st.ehp * 2 <= m.hp;
       if (enraged) power = Math.floor(power * 1.5);
       const parts = [];
-      let targets = sk.kind === 'aoe' ? [0, 1, 2] : new Array(sk.hits || 1).fill(ea.t);
-      const drawn = sk.kind === 'single' && !sk.pierce && taunting && hp[0] > 0 && ea.t !== 0;
+      // 性格で狙いが決まる場合（挑発は性格より優先）
+      let aim = ea.t;
+      if (sk.kind === 'single' && m.trait === 'bully') aim = weakest(hp);
+      let targets = sk.kind === 'aoe' ? [0, 1, 2] : new Array(sk.hits || 1).fill(aim);
+      const drawn = sk.kind === 'single' && !sk.pierce && taunting && hp[0] > 0 && aim !== 0;
       if (drawn) targets = targets.map(() => 0);
       for (let tg of targets) {
         if (hp[tg] <= 0) { if (sk.kind === 'single') parts.push('空振り'); continue; }
@@ -581,11 +600,64 @@
   const allAttack = turns => new Array(turns * 3).fill(ACT_ATTACK);
   const ALL_ATTACK = allAttack(TURNS);
 
+  // ===== 新本編（稽古）の人形 =====
+  // 序盤は性格なし。数字をそろえ、3つ目の技の違いで見分ける
+  MONSTERS.k_lizard = {
+    name: '火蜥蜴', hp: 105,
+    skills: [
+      { name: '炎の息', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
+      { name: '噛みつき', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
+      { name: '鱗を立てる', kind: 'guard', phys: true, magic: false, desc: 'そのターンに受ける物理ダメージが半分' },
+    ],
+  };
+  MONSTERS.k_fox = {
+    name: '化け狐', hp: 100,
+    skills: [
+      { name: '狐火', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
+      { name: 'ひっかき', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
+      { name: '化かし', kind: 'guard', phys: false, magic: true, desc: 'そのターンに受ける術ダメージが半分' },
+    ],
+  };
+  MONSTERS.k_giant = {
+    name: '大入道', hp: 110,
+    skills: [
+      { name: '地鳴り', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
+      { name: '拳', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
+      { name: '力をためる', kind: 'howl', desc: '次の攻撃のダメージが2倍（重ねがけ不可）' },
+    ],
+  };
+  MONSTERS.k_ninja = {
+    name: '影法師', hp: 110,
+    skills: [
+      { name: '毒霧', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
+      { name: '短刀', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
+      { name: '身かわし', kind: 'guard', phys: true, magic: true, desc: 'そのターンに受けるすべてのダメージが半分' },
+    ],
+  };
+  // 第4問〜：性格つき
+  MONSTERS.k_wolf = {
+    name: '送り狼', hp: 100, trait: 'bully',
+    skills: [
+      { name: '遠吠え', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
+      { name: '噛みつき', kind: 'single', power: 26, desc: '味方1人に26ダメージ' },
+      { name: '身を低くする', kind: 'howl', desc: '次の攻撃のダメージが2倍（重ねがけ不可）' },
+    ],
+  };
+  MONSTERS.k_mud = {
+    name: '泥田坊', hp: 100,
+    skills: [
+      { name: '泥の雨', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
+      { name: '体当たり', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
+    ],
+    rule: { kind: 'regen', amount: 20, name: '再生',
+      desc: '自分の行動の時点でHPが半分（50）以下なら、予定の行動の代わりにHPを20回復する。1戦闘に1回だけ' },
+  };
+
   root.Engine = {
     TURNS, ALLIES, MONSTERS, ACT_ATTACK, ACT_DEFEND, ACT_HEAL, ACT_CHARGE, ACT_SUTEMI, ACT_TAUNT,
     ACT_COVER, ACT_COUNTER, ACT_SMASH, ACT_JAM, ACT_REVIVE, ACT_PRAY, ACT_REVERSE, ONCE, STUNS,
     CHARGE_MULT, SUTEMI_MULT, TAUNT_CUT, COUNTER_DMG, SMASH_MULT, PRAY_HEAL, ALL_ATTACK, allAttack,
-    enemyOptions, actName, enemyActName, simulate, outcomeKey,
+    TRAITS, enemyOptions, actName, enemyActName, simulate, outcomeKey,
     cfgOf, allyCodes, initState, cloneState, stateKey, step,
   };
   if (typeof module !== 'undefined') module.exports = root.Engine;

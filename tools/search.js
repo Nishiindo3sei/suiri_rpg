@@ -10,6 +10,8 @@ const V = require(path.join(__dirname, 'verify.js'));
 const a = Object.fromEntries(process.argv.slice(2).map(s => s.split('=')));
 const monster = a.monster;
 if (a.hp) E.MONSTERS[monster].hp = Number(a.hp);
+// regen=N で再生量を一時的に変える
+if (a.regen && E.MONSTERS[monster].rule) E.MONSTERS[monster].rule = Object.assign({}, E.MONSTERS[monster].rule, { amount: Number(a.regen) });
 // pw=技番号:威力（例 pw=0:16）で正体の技の威力を一時的に変える
 if (a.pw) {
   E.MONSTERS[monster].skills = E.MONSTERS[monster].skills.slice();
@@ -41,12 +43,22 @@ for (let i = 0; i < tries && found < 10; i++) {
   const w = V.countWins(truth, pr);
   if (w < 1) { inc('勝てない'); if (a.log) console.log('  勝てない'); continue; }
   if (w > maxW) { inc('勝ち筋が多い'); if (a.log) console.log('  多い w=' + w); continue; }
+  if (a.minW && w < Number(a.minW)) { inc('勝ち筋が少ない'); continue; }
   // mindef=N：勝ち筋の防衛系の行動が最低 N 個要る真相だけ
   let md = '';
   if (a.mindef) { md = V.minDefense(truth, pr); if (md < Number(a.mindef)) { inc('防衛が少ない'); if (a.log) console.log('  防衛が少ない md=' + md); continue; } md = ' def=' + md; }
   const k0 = V.keyNum(aa);
-  const remain = hs.filter(h => V.keyNum(E.simulate(E.allAttack(cfg.turns), h, false, 0, cfg)) === k0).length;
-  console.log(`wins=${w}${md} remain=${remain} :: ${desc} :: ${JSON.stringify(actions)}`);
+  const rem = hs.filter(h => V.keyNum(E.simulate(E.allAttack(cfg.turns), h, false, 0, cfg)) === k0);
+  const remain = rem.length, remMon = new Set(rem.map(h => h.monster)).size;
+  // v2=1：全員攻撃の後に正体が2体以上残り、賢いプレイヤーが「特定しないと勝てない」まま勝てる真相だけ
+  let idinfo = '';
+  if (a.v2) {
+    if (remMon < 2) { inc('全員攻撃で正体が決まる'); continue; }
+    const sp = V.smartPlayer(Object.assign({}, pr, { truth }), false);
+    if (!sp.won || sp.multiCommonWin || sp.identifiedAt < Number(a.minIdent || 2)) { inc(sp.multiCommonWin ? '特定せずに勝てる' : !sp.won ? '賢いプレイヤーが勝てない' : 'すぐ特定できる'); continue; }
+    idinfo = ` id=${sp.identifiedAt} sorties=${sp.sorties}`;
+  }
+  console.log(`wins=${w}${md} remain=${remain} mon=${remMon}${idinfo} :: ${desc} :: ${JSON.stringify(actions)}`);
   found++;
 }
 console.log(stat);

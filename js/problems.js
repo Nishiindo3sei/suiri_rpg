@@ -1,9 +1,65 @@
 // 問題データ（ネタバレを含む）
-// truth.actions: {s: 技番号, t: 対象(0武者 1火吹き 2薬師 / -1は対象なし)}
+// truth.actions: {s: 技番号, t: 対象(0武者 1陰陽師 2薬師 / -1は対象なし)}
 // 収録前に node tools/verify.js で作成基準を確認すること
 (function (root) {
   'use strict';
   const PROBLEMS = [
+    // ===== 新本編（推理を主役にする版）=====
+    {
+      title: '稽古始め', stage: '序盤', v2: true, minWins: 5,
+      intro: '要の工房での最初の稽古。相手の人形は3体のうちどれか。3体とも数字は同じで、違うのは3つ目の技だけ。結果の数字から、どの技を使ったかを読もう。',
+      candidates: ['k_lizard', 'k_fox', 'k_giant'],
+      truth: { monster: 'k_fox', actions: [{ s: 1, t: 1 }, { s: 0, t: -1 }, { s: 2, t: -1 }, { s: 1, t: 1 }] },
+    },
+    {
+      title: '夜の工房', stage: '序盤', v2: true, minWins: 5,
+      intro: '要の工房での最初の稽古。相手の人形は3体のうちどれか。3体とも数字は同じで、違うのは3つ目の技だけ。結果の数字から、どの技を使ったかを読もう。',
+      candidates: ['k_lizard', 'k_fox', 'k_giant'],
+      truth: { monster: 'k_giant', actions: [{ s: 1, t: 1 }, { s: 0, t: -1 }, { s: 2, t: -1 }, { s: 1, t: 2 }] },
+    },
+    {
+      title: '鱗の札', stage: '序盤', v2: true, minWins: 5,
+      intro: '新しい人形が棚に並んだ。半分にする技は、物理だけ・術だけ・すべての3種類。与えたダメージの減り方が同じでも、中身が違うことがある。',
+      candidates: ['k_lizard', 'k_fox', 'k_ninja'],
+      truth: { monster: 'k_lizard', actions: [{ s: 1, t: 1 }, { s: 1, t: 2 }, { s: 1, t: 1 }, { s: 2, t: -1 }] },
+    },
+    {
+      title: '狐の面', stage: '序盤', v2: true, minWins: 5,
+      intro: '新しい人形が棚に並んだ。半分にする技は、物理だけ・術だけ・すべての3種類。与えたダメージの減り方が同じでも、中身が違うことがある。',
+      candidates: ['k_lizard', 'k_fox', 'k_ninja'],
+      truth: { monster: 'k_fox', actions: [{ s: 1, t: 1 }, { s: 1, t: 1 }, { s: 2, t: -1 }, { s: 1, t: 1 }] },
+    },
+    {
+      title: '四つの棚', stage: '序盤', v2: true, minWins: 5,
+      intro: '候補は4体。全員で攻める出撃だけでは見分けがつかない。誰に攻撃させ、誰を休ませるかを変えて、違いを引き出そう。',
+      candidates: ['k_lizard', 'k_fox', 'k_giant', 'k_ninja'],
+      truth: { monster: 'k_fox', actions: [{ s: 0, t: -1 }, { s: 1, t: 1 }, { s: 2, t: -1 }, { s: 0, t: -1 }] },
+    },
+    {
+      title: '大入道の足', stage: '序盤', v2: true, minWins: 5,
+      intro: '候補は4体。全員で攻める出撃だけでは見分けがつかない。誰に攻撃させ、誰を休ませるかを変えて、違いを引き出そう。',
+      candidates: ['k_lizard', 'k_fox', 'k_giant', 'k_ninja'],
+      truth: { monster: 'k_giant', actions: [{ s: 1, t: 1 }, { s: 2, t: -1 }, { s: 0, t: -1 }, { s: 1, t: 1 }] },
+    },
+    {
+      title: '火の粉の稽古', stage: '序盤', v2: true, minWins: 5,
+      intro: '候補は4体。全員で攻める出撃だけでは見分けがつかない。誰に攻撃させ、誰を休ませるかを変えて、違いを引き出そう。',
+      candidates: ['k_lizard', 'k_fox', 'k_giant', 'k_ninja'],
+      truth: { monster: 'k_lizard', actions: [{ s: 1, t: 1 }, { s: 2, t: -1 }, { s: 0, t: -1 }, { s: 1, t: 0 }] },
+    },
+    {
+      title: '送り狼の夜', stage: '挑発', taunt: true, v2: true, minWins: 4,requires: 'taunt',
+      intro: '武者が「挑発」を覚えた。そのターンは攻撃せず、敵の単体攻撃をすべて自分に引き寄せる（受けるダメージは0.75倍）。棚には性格を持つ人形「送り狼」が加わった。送り狼はいつも、HPがいちばん低い味方を狙う。技の数字が同じ人形でも、狙い方で見分けられる。',
+      candidates: ['k_lizard', 'k_fox', 'k_giant', 'k_wolf', 'k_ninja'],
+      truth: { monster: 'k_wolf', actions: [{ s: 1, t: 0 }, { s: 1, t: 0 }, { s: 0, t: -1 }, { s: 2, t: -1 }] },
+    },
+    {
+      title: '五つの影', stage: '挑発', taunt: true, v2: true, minWins: 4,
+      intro: '武者が「挑発」を覚えた。そのターンは攻撃せず、敵の単体攻撃をすべて自分に引き寄せる（受けるダメージは0.75倍）。棚には性格を持つ人形「送り狼」が加わった。送り狼はいつも、HPがいちばん低い味方を狙う。技の数字が同じ人形でも、狙い方で見分けられる。',
+      candidates: ['k_lizard', 'k_fox', 'k_giant', 'k_wolf', 'k_ninja'],
+      truth: { monster: 'k_giant', actions: [{ s: 1, t: 1 }, { s: 1, t: 1 }, { s: 2, t: -1 }, { s: 0, t: -1 }] },
+    },
+    // ===== ここから旧本編（パズル重視枠）=====
     {
       title: '霧の門番', stage: '序盤',
       intro: '門の奥から、剣戟とも爪音ともつかない音が届く。候補は3体。',
@@ -36,7 +92,7 @@
     },
     {
       title: '鉄の足音', stage: '中盤', requires: 'defend', minDef: 4,
-      intro: '一撃で火吹きや薬師を倒しかねない敵もいる。攻めるターンと耐えるターンを見きわめよう。',
+      intro: '一撃で陰陽師や薬師を倒しかねない敵もいる。攻めるターンと耐えるターンを見きわめよう。',
       candidates: ['lizard', 'knight', 'mist', 'irongiant'],
       truth: { monster: 'irongiant', actions: [{ s: 0, t: -1 }, { s: 1, t: 0 }, { s: 1, t: 2 }, { s: 1, t: 1 }] },
     },
@@ -121,13 +177,13 @@
     },
     {
       title: '竜の吐息', stage: '妨害', taunt: true, counter: true, smash: true, jam: true, requires: 'jam',
-      intro: '武者が「渾身の一撃」（2倍のダメージ。1戦闘に1回）を、火吹きが「妨害」を覚えた。妨害は、そのターンの敵の行動を止める（構えや見切りは止められない）。次のターンは自分が動けない。1戦闘に1回だけ。',
+      intro: '武者が「渾身の一撃」（2倍のダメージ。1戦闘に1回）を、陰陽師が「妨害」を覚えた。妨害は、そのターンの敵の行動を止める（構えや見切りは止められない）。次のターンは自分が動けない。1戦闘に1回だけ。',
       candidates: ['duelist', 'phantom', 'dragon'],
       truth: { monster: 'dragon', actions: [{ s: 0, t: 1 }, { s: 1, t: -1 }, { s: 0, t: 0 }, { s: 0, t: 0 }] },
     },
     {
       title: '炎の顎', stage: '妨害', taunt: true, counter: true, smash: true, jam: true, requires: 'jam',
-      intro: '火吹きが「妨害」を覚えた。そのターンの敵の行動を止める（構えや見切りは止められない）。次のターンは自分が動けない。1戦闘に1回だけ。',
+      intro: '陰陽師が「妨害」を覚えた。そのターンの敵の行動を止める（構えや見切りは止められない）。次のターンは自分が動けない。1戦闘に1回だけ。',
       candidates: ['archer', 'phantom', 'dragon'],
       truth: { monster: 'dragon', actions: [{ s: 0, t: 0 }, { s: 1, t: -1 }, { s: 0, t: 1 }, { s: 0, t: 1 }] },
     },
@@ -204,20 +260,20 @@
       truth: { monster: 'mountlord', actions: [{ s: 1, t: 0 }, { s: 1, t: 0 }, { s: 0, t: -1 }, { s: 1, t: 1 }, { s: 1, t: 0 }, { s: 1, t: 0 }] },
     },
     {
-      title: '巨像の足音', stage: 'すてみ・火種ため・反転', taunt: true, counter: true, smash: true, jam: true, revive: true, cover: true, pray: true, charge: true, sutemi: true, reverse: true, requires: 'charge', turns: 6, allyHp: [60, 45, 45],
-      intro: '3人がそれぞれ技を覚えた。武者「すてみ」：攻撃が2倍になるが、次のターンは動けない。火吹き「火種ため」：そのターンは攻撃せず、次の攻撃が2倍になる。薬師「反転」：そのターン、敵の回復がダメージに変わる。',
+      title: '巨像の足音', stage: 'すてみ・呪力ため・反転', taunt: true, counter: true, smash: true, jam: true, revive: true, cover: true, pray: true, charge: true, sutemi: true, reverse: true, requires: 'charge', turns: 6, allyHp: [60, 45, 45],
+      intro: '3人がそれぞれ技を覚えた。武者「すてみ」：攻撃が2倍になるが、次のターンは動けない。陰陽師「呪力ため」：そのターンは攻撃せず、次の攻撃が2倍になる。薬師「反転」：そのターン、敵の回復がダメージに変わる。',
       candidates: ['biggolem', 'bigsorcerer', 'swamplord'],
       truth: { monster: 'biggolem', actions: [{ s: 1, t: 2 }, { s: 2, t: -1 }, { s: 1, t: 0 }, { s: 1, t: 2 }, { s: 1, t: 0 }, { s: 0, t: -1 }] },
     },
     {
-      title: '闇の書庫', stage: 'すてみ・火種ため・反転', taunt: true, counter: true, smash: true, jam: true, revive: true, cover: true, pray: true, charge: true, sutemi: true, reverse: true, requires: 'sutemi', turns: 6, allyHp: [60, 45, 45],
-      intro: '3人がそれぞれ技を覚えた。武者「すてみ」：攻撃が2倍になるが、次のターンは動けない。火吹き「火種ため」：そのターンは攻撃せず、次の攻撃が2倍になる。薬師「反転」：そのターン、敵の回復がダメージに変わる。',
+      title: '闇の書庫', stage: 'すてみ・呪力ため・反転', taunt: true, counter: true, smash: true, jam: true, revive: true, cover: true, pray: true, charge: true, sutemi: true, reverse: true, requires: 'sutemi', turns: 6, allyHp: [60, 45, 45],
+      intro: '3人がそれぞれ技を覚えた。武者「すてみ」：攻撃が2倍になるが、次のターンは動けない。陰陽師「呪力ため」：そのターンは攻撃せず、次の攻撃が2倍になる。薬師「反転」：そのターン、敵の回復がダメージに変わる。',
       candidates: ['biggolem', 'bigsorcerer', 'swamplord'],
       truth: { monster: 'bigsorcerer', actions: [{ s: 2, t: -1 }, { s: 1, t: 0 }, { s: 1, t: 0 }, { s: 2, t: -1 }, { s: 0, t: -1 }, { s: 1, t: 0 }] },
     },
     {
-      title: '底なし沼', stage: 'すてみ・火種ため・反転', taunt: true, counter: true, smash: true, jam: true, revive: true, cover: true, pray: true, charge: true, sutemi: true, reverse: true, requires: 'reverse', turns: 6, allyHp: [60, 45, 45],
-      intro: '3人がそれぞれ技を覚えた。武者「すてみ」：攻撃が2倍になるが、次のターンは動けない。火吹き「火種ため」：そのターンは攻撃せず、次の攻撃が2倍になる。薬師「反転」：そのターン、敵の回復がダメージに変わる。',
+      title: '底なし沼', stage: 'すてみ・呪力ため・反転', taunt: true, counter: true, smash: true, jam: true, revive: true, cover: true, pray: true, charge: true, sutemi: true, reverse: true, requires: 'reverse', turns: 6, allyHp: [60, 45, 45],
+      intro: '3人がそれぞれ技を覚えた。武者「すてみ」：攻撃が2倍になるが、次のターンは動けない。陰陽師「呪力ため」：そのターンは攻撃せず、次の攻撃が2倍になる。薬師「反転」：そのターン、敵の回復がダメージに変わる。',
       candidates: ['biggolem', 'bigsorcerer', 'swamplord'],
       truth: { monster: 'swamplord', actions: [{ s: 1, t: 0 }, { s: 0, t: -1 }, { s: 1, t: 0 }, { s: 1, t: 1 }, { s: 0, t: -1 }, { s: 1, t: 1 }] },
     },
@@ -225,10 +281,10 @@
   // 本編のステージ。各ステージの候補問題から1つを無作為に出し、「別解に挑む」で他の問題に切り替えられる
   // 技は前のステージから引き継ぐ（減らさない）
   const STAGES = [
-    { name: '第1問', titles: ['霧の門番', '遠吠えの谷'] },
-    { name: '第2問', titles: ['巨人の足音', '鉄の足音'] },
-    { name: '第3問', titles: ['最深部', '毒沼のほとり'] },
-    { name: '第4問', titles: ['吠える回廊', '見張り塔', '門番の間'] },
+    { name: '第1問', titles: ['稽古始め', '夜の工房'] },
+    { name: '第2問', titles: ['鱗の札', '狐の面'] },
+    { name: '第3問', titles: ['四つの棚', '大入道の足', '火の粉の稽古'] },
+    { name: '第4問', titles: ['送り狼の夜', '五つの影'] },
     { name: '第5問', titles: ['双剣の舞', '岩山の門'] },
     { name: '第6問', titles: ['竜の吐息'] },
     { name: '第7問', titles: ['死神の庭'] },
