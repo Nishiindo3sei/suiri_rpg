@@ -121,7 +121,7 @@
     },
     {
       title: '竜の吐息', stage: '妨害', taunt: true, counter: true, smash: true, jam: true, requires: 'jam',
-      intro: '火吹きが「妨害」を覚えた。そのターンの敵の行動を止める（構えや見切りは止められない）。次のターンは自分が動けない。1戦闘に1回だけ。',
+      intro: '武者が「渾身の一撃」（2倍のダメージ。1戦闘に1回）を、火吹きが「妨害」を覚えた。妨害は、そのターンの敵の行動を止める（構えや見切りは止められない）。次のターンは自分が動けない。1戦闘に1回だけ。',
       candidates: ['duelist', 'phantom', 'dragon'],
       truth: { monster: 'dragon', actions: [{ s: 0, t: 1 }, { s: 1, t: -1 }, { s: 0, t: 0 }, { s: 0, t: 0 }] },
     },
@@ -171,7 +171,7 @@
       title: '岩なだれの谷', stage: '長期戦', taunt: true, counter: true, smash: true, jam: true, revive: true, turns: 6, allyHp: [60, 45, 45], requires: 'heal', minDef: 5,
       intro: '人形が鍛えられ、味方の最大HPが1.5倍になった。そのぶん敵もしぶとく、戦いは6ターン続く。削られ続ける長い戦いでは、回復の配分が勝負を決める。',
       candidates: ['biglizard', 'warchief', 'rockking'],
-      truth: { monster: 'rockking', actions: [{ s: 1, t: 2 }, { s: 1, t: 1 }, { s: 0, t: -1 }, { s: 0, t: -1 }, { s: 1, t: 0 }, { s: 2, t: -1 }] },
+      truth: { monster: 'rockking', actions: [{ s: 1, t: 2 }, { s: 1, t: 1 }, { s: 0, t: -1 }, { s: 0, t: -1 }, { s: 1, t: 0 }, { s: 0, t: -1 }] },
     },
     {
       title: '影縫いの夜', stage: 'かばう・祈り', taunt: true, counter: true, smash: true, jam: true, revive: true, cover: true, pray: true, requires: 'cover', turns: 6, allyHp: [60, 45, 45],
@@ -226,16 +226,15 @@
   // 技は前のステージから引き継ぐ（減らさない）
   const STAGES = [
     { name: '第1問', titles: ['霧の門番', '遠吠えの谷'] },
-    { name: '第2問', titles: ['白い回廊', '崩れた石室', '巨人の足音', '鉄の足音'] },
-    { name: '第3問', titles: ['最深部', '溶ける床', '毒沼のほとり'] },
-    { name: '第4問', titles: ['番犬の通路', '吠える回廊', '見張り塔', '門番の間'] },
-    { name: '第5問', titles: ['双剣の舞', '交差する刃', '岩山の門'] },
-    { name: '第6問', titles: ['幻の剣', '霞の騎士'] },
-    { name: '第7問', titles: ['竜の吐息', '炎の顎'] },
-    { name: '第8問', titles: ['死神の庭', '弔いの鐘'] },
-    { name: '第9問', titles: ['戦鬼の陣', '鬨の野営地', '長い行軍', '地鳴りの平原', '岩なだれの谷'] },
-    { name: '第10問', titles: ['影縫いの夜', '炎魔の祭壇', '燃える尖塔', '灰の谷', '山の主の祠'] },
-    { name: '第11問', titles: ['巨像の足音', '闇の書庫', '底なし沼'] },
+    { name: '第2問', titles: ['巨人の足音', '鉄の足音'] },
+    { name: '第3問', titles: ['最深部', '毒沼のほとり'] },
+    { name: '第4問', titles: ['吠える回廊', '見張り塔', '門番の間'] },
+    { name: '第5問', titles: ['双剣の舞', '岩山の門'] },
+    { name: '第6問', titles: ['竜の吐息'] },
+    { name: '第7問', titles: ['死神の庭'] },
+    { name: '第8問', titles: ['長い行軍', '地鳴りの平原', '岩なだれの谷'] },
+    { name: '第9問', titles: ['影縫いの夜', '炎魔の祭壇', '燃える尖塔'] },
+    { name: '第10問', titles: ['底なし沼'] },
   ];
   // ステージに入っていない問題は「番外」として別に並べる
   root.PROBLEMS = PROBLEMS;
