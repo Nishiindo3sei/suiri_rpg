@@ -1,13 +1,13 @@
 // 音（BGM と効果音）。最初は鳴らさず、プレイヤーが「音：ON」を押してから鳴らす
-// 素材：効果音ラボ（効果音）／甘茶の音楽工房「オーヴⅠ」（BGM）
+// 素材：効果音ラボ（効果音）／甘茶の音楽工房「平安ノ宵」（BGM）
 (function (root) {
   'use strict';
   const FILES = {
-    cursor: 'cursor1', go: 'decision18', out: 'cancel8', back: 'decision14',
+    cursor: 'cursor12', go: 'decision50', out: 'cancel8', back: 'decision52',
     win: 'trumpet1', lose: 'curse-melody1',
-    slash: 'sword-slash2', magic: 'magic-flame1', cure: 'magic-cure1', guard: 'shield1', blow: 'blow2', down: 'down1',
+    slash: 'katana-slash1', magic: 'magic-flame2', cure: 'magic-cure1', guard: 'punch-stop1', blow: 'blow3', down: 'wall-destruction1',
   };
-  const BGM_FILE = 'orb1';
+  const BGM_FILE = 'heiannoyoi';
   const KEY = 'kiri-senkyo-audio';
   const cfg = { on: false, bgm: 0.45, se: 0.7 };
   try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* 読めなければ既定値 */ }

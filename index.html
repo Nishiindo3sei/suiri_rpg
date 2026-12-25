@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>霧の戦況報告</title>
-<meta name="claude:search" content="見えない戦闘の結果から敵の正体と行動を推理する、1人用のターン制RPG風推理ゲーム。戦士・魔法使い・僧侶の数ターン分の指示を組んで出撃し、届いた戦況報告を比べて敵を絞り込む。モンスター図鑑（候補を外して絞り込める）、指示表（攻撃・防御・回復のほか、挑発・かばう・反撃の構え・妨害・蘇生・祈り・すてみ・魔力集中・反転などの技）、推理メモが横に並び、出撃履歴とクリア後の真相再生がある。霧の迷宮を思わせる暗い紫の画面。">
+<title>からくり稽古帖</title>
+<meta name="claude:search" content="術が根づいた江戸の傀儡師の工房を舞台にした、1人用の推理ゲーム。見えない手合わせの結果から、相手のからくり人形（妖怪や獣）の正体と行動を推理する。武者・火吹き・薬師の数ターン分の指示を組んで送り出し、届いた結果を比べて相手を絞り込む。人形帳（候補を外して絞り込める）、指示表、推理メモが横に並び、出撃履歴とクリア後の真相再生がある。夜の工房を思わせる墨・藍・朱・金の画面。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@500;700&family=Yuji+Syuku&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#1b1322;--panel:#271c31;--panel2:#33263f;--line:#4a3a58;--ink:#f3ecf6;--mute:#bfaecb;--acc:#ff6b5b;--ok:#5fe0c4;--hp:#7fd38a;--gold:#ffd27a}
+:root{color-scheme:dark;--bg:#16120f;--panel:#221c17;--panel2:#2e261f;--line:#4d4033;--ink:#f1e8d6;--mute:#c4b59b;--acc:#e0553a;--ok:#7fd1b4;--hp:#8fcf7a;--gold:#e2b45a;--ai:#1d2740}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,.pix{font-family:"DotGothic16","Zen Kaku Gothic New",monospace;font-weight:400;line-height:1.15;margin:0}
-h1{font-size:clamp(32px,6vw,52px)}
+body{background-color:var(--bg);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='24' viewBox='0 0 48 24'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.035'%3E%3Ccircle cx='24' cy='24' r='22'/%3E%3Ccircle cx='24' cy='24' r='15'/%3E%3Ccircle cx='24' cy='24' r='8'/%3E%3Ccircle cx='0' cy='12' r='22'/%3E%3Ccircle cx='48' cy='12' r='22'/%3E%3C/g%3E%3C/svg%3E");color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.pix{font-family:"Shippori Mincho B1","Zen Kaku Gothic New",serif;font-weight:700;line-height:1.15;margin:0}
+h1{font-family:"Yuji Syuku","Shippori Mincho B1",serif;font-weight:400;font-size:clamp(36px,6.5vw,60px);letter-spacing:.06em}
 h2{font-size:clamp(22px,3vw,28px);margin-bottom:12px}
 h3{font-size:19px}
 p{margin:0 0 8px}
@@ -21,27 +21,27 @@ button,select,textarea{font:inherit;color:inherit}
 button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);cursor:pointer}
 button:hover{border-color:var(--mute)}
 button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-button.go{background:var(--acc);border-color:var(--acc);color:#1b1322;font-weight:700;font-size:18px;padding:0 28px}
+button.go{background:var(--acc);border-color:var(--acc);color:#1a1210;font-weight:700;font-size:18px;padding:0 28px}
 button.go:hover{filter:brightness(1.08)}
 button.small{min-height:36px;padding:0 12px;font-size:14px}
 select{width:100%;min-height:44px;font-size:16px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);padding:0 8px}
-select.alt{background:#4d2f3f;border-color:var(--acc)}
+select.alt{background:#4a2a20;border-color:var(--acc)}
 textarea{width:100%;min-height:120px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:10px;resize:vertical}
 .band{padding:clamp(20px,3.5vw,48px) max(4vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
 
 /* ヘッダー */
-header{position:relative;overflow:hidden;background:linear-gradient(#120c18,#2b1d38)}
+header{position:relative;overflow:hidden;background:linear-gradient(#0f1424,#1d2740 70%,#2a2018)}
 header svg.scene{position:absolute;inset:0;width:100%;height:100%}
 header .wrap{position:relative;display:grid;gap:14px}
 header .lead{max-width:40em;color:var(--mute)}
 .probs{display:flex;flex-wrap:wrap;gap:8px}
-.actinfo{min-height:3.2em;margin:10px 0 0;padding:8px 10px;border-radius:10px;background:#2c2238;font-size:14px;color:var(--ink,#eee)}
+.actinfo{min-height:3.2em;margin:10px 0 0;padding:8px 10px;border-radius:10px;background:#2a2119;border-left:3px solid var(--gold);font-size:14px;color:var(--ink,#eee)}
 .snd{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0 0 12px}
 .snd label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
 .snd input[type=range]{width:110px;accent-color:var(--acc)}
 .snd button[aria-pressed="true"]{border-color:var(--ok);color:var(--ok)}
-.probs button{display:grid;text-align:left;line-height:1.25;padding:8px 14px;background:rgba(39,28,49,.85)}
+.probs button{display:grid;text-align:left;line-height:1.25;padding:8px 14px;background:rgba(30,24,19,.88)}
 .probs button small{color:var(--mute);font-size:13px}
 .probs button[aria-current=true]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
 .probs .clr{color:var(--ok)}
@@ -62,39 +62,39 @@ header .lead{max-width:40em;color:var(--mute)}
 .mon{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;align-items:start;cursor:pointer;transition:opacity .15s;font-size:15px}
 .mon:hover{border-color:var(--mute)}
 .mon:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.mon svg{width:72px;height:58px;background:#1f1628;border-radius:10px}
+.mon svg{width:72px;height:58px;background:radial-gradient(#3a2e22,#1c1712);border-radius:10px}
 .mon.out{opacity:.35;border-style:dashed}
 .mon .tag{font-size:13px;color:var(--acc);margin-left:6px}
 .mon.true{border-color:var(--ok)}
 .mon .hpv{color:var(--gold)}
 .mon ul{margin:6px 0 0;padding-left:1.1em}
 .mon li{margin:2px 0}
-.mon .rule{margin-top:6px;padding:6px 10px;border-radius:8px;background:#3a2232;font-size:15px}
+.mon .rule{margin-top:6px;padding:6px 10px;border-radius:8px;background:#3a2218;font-size:15px}
 .mon .rule b{color:var(--acc)}
 
 table{border-collapse:collapse;width:100%}
 .orders th,.orders td{padding:6px;vertical-align:top}
 .pair{display:grid;gap:4px}
-.pair select.tg{min-height:40px;font-size:15px;background:#2c2238;border-style:dashed}
+.pair select.tg{min-height:40px;font-size:15px;background:#2a2119;border-style:dashed}
 .orders th{font-weight:400;color:var(--mute);text-align:left;font-size:14px}
-.orders td:first-child{font-family:"DotGothic16",monospace;white-space:nowrap;width:3.5em;padding-top:15px}
+.orders td:first-child{font-family:"Shippori Mincho B1",serif;font-weight:700;white-space:nowrap;width:3.5em;padding-top:15px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
 .note{font-size:14px;color:var(--mute)}
 
 .result{margin-top:16px}
-.verdict{font-family:"DotGothic16",monospace;font-size:clamp(30px,5vw,44px);line-height:1}
+.verdict{font-family:"Shippori Mincho B1",serif;font-weight:700;font-size:clamp(30px,5vw,44px);line-height:1}
 .verdict.win{color:var(--ok)}.verdict.lose{color:var(--acc)}
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-top:12px}
-.fig .num{font-family:"DotGothic16",monospace;font-size:30px;line-height:1.1}
+.fig .num{font-family:"Shippori Mincho B1",serif;font-weight:700;font-size:30px;line-height:1.1}
 .fig .lab{font-size:14px;color:var(--mute)}
-.bar{height:8px;border-radius:4px;background:#1a1220;overflow:hidden;margin-top:4px}
+.bar{height:8px;border-radius:4px;background:#14100c;overflow:hidden;margin-top:4px}
 .bar i{display:block;height:100%;background:var(--hp)}
 .bar.e i{background:var(--acc)}
 
 /* 履歴 */
 .hist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:10px}
 .h{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-.h .no{font-family:"DotGothic16",monospace;font-size:22px;color:var(--mute)}
+.h .no{font-family:"Shippori Mincho B1",serif;font-weight:700;font-size:22px;color:var(--mute)}
 .mini{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:2px 6px;font-size:13px}
 .mini span{white-space:nowrap}
 .mini .x{color:var(--gold);font-weight:700}
@@ -106,7 +106,7 @@ table{border-collapse:collapse;width:100%}
 @media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
 
 /* 真相 */
-#truth{background:#120c18;border-top:2px solid var(--ok)}
+#truth{background:#100d0a;border-top:2px solid var(--ok)}
 .steps{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .steps button[aria-current=true]{border-color:var(--ok);color:var(--ok)}
 .turn{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
@@ -128,25 +128,47 @@ footer{color:var(--mute);font-size:14px}
 <header class="band">
   <svg class="scene" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <defs>
-      <linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b1d38" stop-opacity="0"/><stop offset="1" stop-color="#4b3a5c" stop-opacity=".55"/></linearGradient>
-      <linearGradient id="gate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d0812"/><stop offset="1" stop-color="#2a1b33"/></linearGradient>
+      <radialGradient id="lamp" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffb04a" stop-opacity=".55"/><stop offset="1" stop-color="#ffb04a" stop-opacity="0"/></radialGradient>
+      <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2018"/><stop offset="1" stop-color="#16120f"/></linearGradient>
     </defs>
-    <path d="M760 420V190q0-120 150-120t150 120v230z" fill="#3a2b47"/>
-    <path d="M790 420V200q0-100 120-100t120 100v220z" fill="url(#gate)"/>
-    <path d="M760 190q0-120 150-120" stroke="#5a4870" stroke-width="6" fill="none"/>
-    <circle cx="880" cy="250" r="5" fill="#ff6b5b"/><circle cx="902" cy="250" r="5" fill="#ff6b5b"/>
-    <g fill="#120c18">
-      <path d="M180 420v-70q0-16 14-20l10-4-6-14q-2-16 12-18t14 14l-4 18 12 4q12 4 12 20v70z"/>
-      <path d="M270 420v-60q0-14 12-18l8-3-10-34 22-10 14 40 8 6q10 6 10 20v59z"/>
-      <path d="M350 420v-62q0-14 12-18l8-3-4-12q0-14 12-14t12 14l-4 12 8 3q12 4 12 18v62z"/>
-      <rect x="392" y="320" width="5" height="100"/>
+    <!-- 障子窓と月 -->
+    <rect x="640" y="40" width="250" height="190" fill="#e8dcc0" opacity=".16"/>
+    <circle cx="790" cy="110" r="50" fill="#f6eedc" opacity=".3"/>
+    <g stroke="#0f1424" stroke-width="5" fill="none" opacity=".95"><path d="M640 40h250v190H640zM702 40v190M765 40v190M827 40v190M640 103h250M640 166h250"/></g>
+    <!-- 梁と提灯 -->
+    <rect x="0" y="0" width="1200" height="22" fill="#120e0b"/>
+    <g>
+      <circle cx="560" cy="104" r="70" fill="url(#lamp)" opacity=".8"/>
+      <path d="M560 22v40" stroke="#120e0b" stroke-width="3"/>
+      <rect x="546" y="62" width="28" height="6" rx="2" fill="#1a1410"/>
+      <ellipse cx="560" cy="94" rx="20" ry="26" fill="#d8482e"/>
+      <path d="M542 88h36M542 100h36" stroke="#a8301e" stroke-width="2"/>
+      <rect x="546" y="118" width="28" height="6" rx="2" fill="#1a1410"/>
+      <circle cx="930" cy="92" r="62" fill="url(#lamp)" opacity=".8"/>
+      <path d="M930 22v34" stroke="#120e0b" stroke-width="3"/>
+      <rect x="917" y="56" width="26" height="6" rx="2" fill="#1a1410"/>
+      <ellipse cx="930" cy="86" rx="18" ry="24" fill="#d8482e"/>
+      <path d="M914 80h32M914 92h32" stroke="#a8301e" stroke-width="2"/>
+      <rect x="917" y="108" width="26" height="6" rx="2" fill="#1a1410"/>
     </g>
-    <rect y="250" width="1200" height="170" fill="url(#fg)"/>
-    <ellipse cx="600" cy="400" rx="700" ry="60" fill="#5b4870" opacity=".35"/>
+    <!-- 作業台と3体の人形（武者・火吹き・薬師）と、要の踏み台 -->
+    <rect y="330" width="1200" height="90" fill="url(#floor)"/>
+    <rect x="960" y="300" width="230" height="12" fill="#4a3624"/>
+    <rect x="972" y="312" width="10" height="108" fill="#2e2216"/><rect x="1168" y="312" width="10" height="108" fill="#2e2216"/>
+    <g fill="#0b0907">
+      <!-- 武者：兜と前立て -->
+      <path d="M980 300v-48q0-11 11-14l5-2q-11-3-11-15q0-11 12-14l-8-12q8 5 14 5t14-5l-8 12q12 3 12 14q0 12-11 15l5 2q11 3 11 14v48z"/>
+      <!-- 火吹き：火吹き竹 -->
+      <path d="M1048 300v-46q0-10 10-13l5-2q-8-5-8-14q0-11 11-11t11 11q0 9-8 14l5 2q10 3 10 13v46z"/><rect x="1080" y="232" width="30" height="5" rx="2"/>
+      <!-- 薬師：頭巾と薬箱 -->
+      <path d="M1118 300v-44q0-10 10-13l5-2q-8-5-8-14q0-6 3-9h16q3 3 3 9q0 9-8 14l5 2q10 3 10 13v44z"/><rect x="1124" y="212" width="30" height="7"/><rect x="1144" y="262" width="20" height="18"/>
+    </g>
+    <g stroke="#e2b45a" stroke-width="1" opacity=".4"><path d="M1006 22v170M1066 22v176M1136 22v170"/></g>
+    <rect x="890" y="372" width="60" height="26" fill="#3a2a1c"/><rect x="895" y="398" width="7" height="22" fill="#2a1e14"/><rect x="938" y="398" width="7" height="22" fill="#2a1e14"/>
   </svg>
   <div class="wrap">
-    <h1>霧の戦況報告</h1>
-    <p class="lead">霧の迷宮に部隊を送り出す。戦いの様子は見えず、届くのは伝令の短い報告だけ。報告を見比べて敵の正体と行動を突き止め、4ターンで倒しきる指示を組もう。乱数はない。同じ指示なら、結果も必ず同じになる。</p>
+    <h1>からくり稽古帖</h1>
+    <p class="lead">傀儡師・要（かなめ）の工房で、武者・火吹き・薬師の3体を預かった弟子の稽古。相手は要の作った妖怪や獣の人形。戦いは見せてもらえず、届くのは結果だけ。結果を見比べて相手の正体と動きを読み、決められたターンで倒しきる指示を組もう。乱数はない。同じ指示なら、結果も必ず同じになる。</p>
     <nav class="probs" id="probs" aria-label="ステージを選ぶ"></nav>
     <details class="rules" style="margin-top:0">
       <summary>番外の問題を開く</summary>
@@ -163,20 +185,20 @@ footer{color:var(--mute);font-size:14px}
         <h2 id="ptitle">問題</h2>
         <button id="alt" class="small" hidden style="margin-bottom:10px">別解に挑む</button>
         <p class="intro" id="pintro"></p>
-        <h3>図鑑：敵の候補</h3>
+        <h3>人形帳：相手の候補</h3>
         <p class="note" style="margin-bottom:10px">カードを押すと候補から外す（半透明になる）。もう一度押すと戻る。</p>
         <div class="dex" id="dex"></div>
         <details class="rules">
           <summary>戦闘ルールを確認する</summary>
           <ul>
             <li>味方3人と敵1体。決められたターン数（ふつうは4ターン）以内に敵のHPを0にすれば勝ち。味方の全滅か、倒しきれなければ負け。</li>
-            <li>戦士 HP40・物理10／魔法使い HP30・魔法15／僧侶 HP30・物理6、または味方1人のHPを20回復（最大HPまで）。長期戦では最大HPが増える。</li>
+            <li>武者 HP40・物理10／火吹き HP30・術15／薬師 HP30・物理6、または味方1人のHPを20回復（最大HPまで）。長期戦では最大HPが増える。</li>
             <li>全員、毎ターン攻撃か防御を選ぶ。防御すると、そのターンに受けるダメージが半分（端数切り捨て）。</li>
             <li>1ターンの処理順：
               <ol>
                 <li>前のターンの祈りの回復（生きている味方だけ）</li>
                 <li>防御・挑発・かばう・反撃の構えと、敵の構え・見切りが効く（ここで倒れている味方は防御もしない）</li>
-                <li>味方が戦士→魔法使い→僧侶の順に行動する。回復・蘇生は僧侶の番なので、敵の攻撃より前に効く。蘇生した味方はそのターンは行動しない</li>
+                <li>味方が武者→火吹き→薬師の順に行動する。回復・蘇生は薬師の番なので、敵の攻撃より前に効く。蘇生した味方はそのターンは行動しない</li>
                 <li>ここで敵のHPが0以下なら勝ち（敵は動かない）</li>
                 <li>敵が行動する（妨害されていれば動かない）。反撃はこの時点で返る</li>
                 <li>灼熱などのターン終わりの効果。最終ターンが終わって倒しきれなければ負け</li>
@@ -184,17 +206,17 @@ footer{color:var(--mute);font-size:14px}
             </li>
             <li>HPが0になった味方は以後行動できず、回復もできない。その味方への単体攻撃は空振りになり、ほかの味方へは向かわない。</li>
             <li>第4問からは、ステージごとに新しい技を覚える。覚えた技は次のステージでも使える。</li>
-            <li>第4問 挑発（戦士）：そのターンは攻撃せず、敵の単体攻撃をすべて自分に引き寄せる。挑発中に受けるダメージは0.75倍（端数切り捨て。全体攻撃も含む）。</li>
-            <li>第5問 反撃の構え（戦士）：そのターンは攻撃せず、単体攻撃を1回受けるたびに、倒れなければ15ダメージを返す。</li>
-            <li>第6問 渾身の一撃（戦士）：2倍のダメージ。1戦闘に1回。</li>
-            <li>第7問 妨害（魔法使い）：そのターンの敵の行動を止める。構えや見切りはターンの初めに効くので止められない。次のターンは自分が動けない。1戦闘に1回。</li>
-            <li>第8問 蘇生（僧侶）：戦闘不能の味方を最大HPの半分で起こす。</li>
+            <li>第4問 挑発（武者）：そのターンは攻撃せず、敵の単体攻撃をすべて自分に引き寄せる。挑発中に受けるダメージは0.75倍（端数切り捨て。全体攻撃も含む）。</li>
+            <li>第5問 反撃の構え（武者）：そのターンは攻撃せず、単体攻撃を1回受けるたびに、倒れなければ15ダメージを返す。</li>
+            <li>第6問 渾身の一撃（武者）：2倍のダメージ。1戦闘に1回。</li>
+            <li>第7問 妨害（火吹き）：そのターンの敵の行動を止める。構えや見切りはターンの初めに効くので止められない。次のターンは自分が動けない。1戦闘に1回。</li>
+            <li>第8問 蘇生（薬師）：戦闘不能の味方を最大HPの半分で起こす。</li>
             <li>第9問から長期戦：味方の最大HPが60/45/45になり、戦いは6ターン続く。</li>
-            <li>第10問 かばう（戦士）：そのターンは攻撃せず、指定した味方へのダメージ（全体攻撃の分も）を代わりに受ける。受ける量は、戦士自身が受けたときと同じ計算。</li>
-            <li>第10問 祈り（僧侶）：次のターンの初めに、生きている味方全員のHPを15回復。1戦闘に1回。</li>
-            <li>第11問 すてみ（戦士）：攻撃のダメージが2倍になるが、次のターンは何もできない（防御もできない）。</li>
-            <li>第11問 魔力集中（魔法使い）：そのターンは攻撃せず、次の攻撃のダメージが2倍になる（重ねがけ不可）。防御をはさんでも、攻撃するまで残る。</li>
-            <li>第11問 反転（僧侶）：そのターン、敵の回復（再生など）がダメージに変わる。</li>
+            <li>第10問 かばう（武者）：そのターンは攻撃せず、指定した味方へのダメージ（全体攻撃の分も）を代わりに受ける。受ける量は、武者自身が受けたときと同じ計算。</li>
+            <li>第10問 祈り（薬師）：次のターンの初めに、生きている味方全員のHPを15回復。1戦闘に1回。</li>
+            <li>第11問 すてみ（武者）：攻撃のダメージが2倍になるが、次のターンは何もできない（防御もできない）。</li>
+            <li>第11問 火種ため（火吹き）：そのターンは攻撃せず、次の攻撃のダメージが2倍になる（重ねがけ不可）。防御をはさんでも、攻撃するまで残る。</li>
+            <li>第11問 反転（薬師）：そのターン、敵の回復（再生など）がダメージに変わる。</li>
             <li>技を2つ以上覚えるステージでは、候補問題ごとに鍵になる技が違う。</li>
             <li>倍率はかけ算し、敵の構えで半減するときは最後に半分にする（端数切り捨て）。</li>
             <li>敵の行動と狙う相手は、問題ごとに最初から決まっている。</li>
@@ -227,7 +249,7 @@ footer{color:var(--mute);font-size:14px}
     </div>
   </section>
 
-  <section class="band" style="background:#221829">
+  <section class="band" style="background:#1c1712">
     <div class="wrap">
       <h2>出撃の履歴</h2>
       <p class="note" id="hcount">指示と報告は自動で残る。「表に戻す」で過去の指示を手直しできる。</p>
@@ -245,11 +267,11 @@ footer{color:var(--mute);font-size:14px}
   </section>
 </main>
 
-<footer class="band"><div class="wrap">本編は全11ステージ。問題名はクリアするまで「2-3」のような番号で表示する。各ステージの候補問題から1問を出題し、1問解けば次のステージが開く。履歴・メモ・クリア状況はこのブラウザに保存される。効果音：効果音ラボ／音楽：甘茶の音楽工房「オーヴⅠ」</div></footer>
+<footer class="band"><div class="wrap">本編は全11ステージ。問題名はクリアするまで「2-3」のような番号で表示する。各ステージの候補問題から1問を出題し、1問解けば次のステージが開く。履歴・メモ・クリア状況はこのブラウザに保存される。効果音：効果音ラボ／音楽：甘茶の音楽工房「平安ノ宵」</div></footer>
 
-<script src="js/engine.js?v=20261223c"></script>
-<script src="js/problems.js?v=20261223c"></script>
-<script src="js/audio.js?v=20261223c"></script>
-<script src="js/game.js?v=20261223c"></script>
+<script src="js/engine.js?v=20261226b"></script>
+<script src="js/problems.js?v=20261226b"></script>
+<script src="js/audio.js?v=20261226b"></script>
+<script src="js/game.js?v=20261226b"></script>
 </body>
 </html>

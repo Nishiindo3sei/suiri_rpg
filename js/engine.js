@@ -6,17 +6,17 @@
 
   // 味方
   const ALLIES = [
-    { id: 'warrior', name: '戦士', maxHp: 40, atk: 10, type: 'phys', canHeal: false },
-    { id: 'mage', name: '魔法使い', maxHp: 30, atk: 15, type: 'magic', canHeal: false },
-    { id: 'priest', name: '僧侶', maxHp: 30, atk: 6, type: 'phys', canHeal: true, heal: 20 },
+    { id: 'warrior', name: '武者', maxHp: 40, atk: 10, type: 'phys', canHeal: false },
+    { id: 'mage', name: '火吹き', maxHp: 30, atk: 15, type: 'magic', canHeal: false },
+    { id: 'priest', name: '薬師', maxHp: 30, atk: 6, type: 'phys', canHeal: true, heal: 20 },
   ];
 
   // 味方の行動コード：0=攻撃 1=防御 2..4=回復（対象 0..2）
-  // 5=魔力集中（魔法使い。問題の charge で解禁） 6=すてみ（戦士。sutemi で解禁） 18=反転（僧侶。reverse で解禁）
-  // 7=挑発（戦士。taunt）
-  // 8..10=かばう（戦士。対象 0..2、ただし自分は不可。cover） 11=反撃の構え（戦士。counter）
-  // 12=渾身の一撃（戦士。1戦闘1回。smash） 13=妨害（魔法使い。1戦闘1回、次のターン動けない。jam）
-  // 14..16=蘇生（僧侶。対象 0..2。revive） 17=祈り（僧侶。1戦闘1回。pray）
+  // 5=火種ため（火吹き。問題の charge で解禁） 6=すてみ（武者。sutemi で解禁） 18=反転（薬師。reverse で解禁）
+  // 7=挑発（武者。taunt）
+  // 8..10=かばう（武者。対象 0..2、ただし自分は不可。cover） 11=反撃の構え（武者。counter）
+  // 12=渾身の一撃（武者。1戦闘1回。smash） 13=妨害（火吹き。1戦闘1回、次のターン動けない。jam）
+  // 14..16=蘇生（薬師。対象 0..2。revive） 17=祈り（薬師。1戦闘1回。pray）
   const ACT_ATTACK = 0, ACT_DEFEND = 1, ACT_HEAL = 2, ACT_CHARGE = 5, ACT_SUTEMI = 6, ACT_TAUNT = 7;
   const ACT_COVER = 8, ACT_COUNTER = 11, ACT_SMASH = 12, ACT_JAM = 13, ACT_REVIVE = 14, ACT_PRAY = 17, ACT_REVERSE = 18;
   const CHARGE_MULT = 2, SUTEMI_MULT = 2, TAUNT_CUT = 0.75;
@@ -30,21 +30,21 @@
   // kind: aoe=全体攻撃 single=単体攻撃 howl=次の攻撃2倍 guard=被ダメージ半減 regen=回復（条件つき）
   const MONSTERS = {
     lizard: {
-      name: '火トカゲ', hp: 112,
+      name: '火蜥蜴', hp: 112,
       skills: [
         { name: '炎の息', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
         { name: '噛みつき', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
       ],
     },
     wolf: {
-      name: '影オオカミ', hp: 112,
+      name: '送り狼', hp: 112,
       skills: [
         { name: '遠吠え', kind: 'howl', desc: '次の攻撃のダメージが2倍（重ねがけ不可）' },
         { name: '噛みつき', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
       ],
     },
     knight: {
-      name: '鎧騎士', hp: 112,
+      name: 'からくり具足', hp: 112,
       skills: [
         { name: 'なぎ払い', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
         { name: '斬撃', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
@@ -52,32 +52,32 @@
       ],
     },
     golem: {
-      name: '石ゴーレム', hp: 104,
+      name: 'ぬりかべ', hp: 104,
       skills: [
         { name: '地鳴り', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
         { name: '殴打', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
-        { name: '岩の肌', kind: 'guard', phys: false, magic: true, desc: 'そのターンに受ける魔法ダメージが半分' },
+        { name: '岩の肌', kind: 'guard', phys: false, magic: true, desc: 'そのターンに受ける術ダメージが半分' },
       ],
     },
     mist: {
-      name: '霧の精', hp: 100,
+      name: '雪女', hp: 100,
       skills: [
-        { name: '冷気', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
+        { name: '吹雪', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
         { name: '凍える手', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
         { name: '霧隠れ', kind: 'guard', phys: true, magic: true, desc: 'そのターンに受けるすべてのダメージが半分' },
       ],
     },
     slime: {
-      name: '再生スライム', hp: 92,
+      name: '泥田坊', hp: 92,
       skills: [
-        { name: '酸の雨', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
+        { name: '泥の雨', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
         { name: '体当たり', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
       ],
       rule: { kind: 'regen', amount: 20, name: '再生',
         desc: '自分の行動の時点でHPが半分（46）以下なら、予定の行動の代わりにHPを20回復する。1戦闘に1回だけ' },
     },
     berserker: {
-      name: '狂戦士', hp: 112,
+      name: '荒鬼', hp: 112,
       skills: [
         { name: 'なぎ払い', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
         { name: '斬撃', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
@@ -88,7 +88,7 @@
     },
     // ここから終盤（ちからため解禁後）
     ironknight: {
-      name: '黒鉄の騎士', hp: 116,
+      name: '黒鉄の具足', hp: 116,
       skills: [
         { name: 'なぎ払い', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
         { name: '斬撃', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
@@ -96,15 +96,15 @@
       ],
     },
     rockgolem: {
-      name: '大岩ゴーレム', hp: 116,
+      name: '大ぬりかべ', hp: 116,
       skills: [
         { name: '地鳴り', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
         { name: '殴打', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
-        { name: '岩の肌', kind: 'guard', phys: false, magic: true, desc: 'そのターンに受ける魔法ダメージが半分' },
+        { name: '岩の肌', kind: 'guard', phys: false, magic: true, desc: 'そのターンに受ける術ダメージが半分' },
       ],
     },
     bogslime: {
-      name: '沼の主', hp: 92,
+      name: '沼の泥田坊', hp: 92,
       skills: [
         { name: '泥の波', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
         { name: 'のしかかり', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
@@ -113,15 +113,15 @@
         desc: '自分の行動の時点でHPが半分（46）以下なら、予定の行動の代わりにHPを40回復する。1戦闘に1回だけ' },
     },
     sorcerer: {
-      name: '影の魔導師', hp: 160,
+      name: '化け狐', hp: 160,
       skills: [
-        { name: '闇の波動', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
+        { name: '狐火', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
         { name: '呪い', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
-        { name: '威圧', kind: 'dispel', desc: '魔法使いの魔力集中を消す' },
+        { name: '威圧', kind: 'dispel', desc: '火吹きの火種ためを消す' },
       ],
     },
     warlord: {
-      name: '狂戦士の長', hp: 160,
+      name: '鬼の頭', hp: 160,
       skills: [
         { name: 'なぎ払い', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
         { name: '斬撃', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
@@ -142,32 +142,32 @@
     ],
   };
   MONSTERS.dragon = {
-    name: '岩窟の竜', hp: 106,
+    name: '大蛇', hp: 106,
     skills: [
       { name: '爪', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
-      { name: '竜の息吹', kind: 'aoe', power: 36, desc: '味方全体に36ダメージ' },
+      { name: '毒の息', kind: 'aoe', power: 36, desc: '味方全体に36ダメージ' },
       { name: '身構え', kind: 'guard', phys: true, magic: false, desc: 'そのターンに受ける物理ダメージが半分' },
     ],
   };
 
   // 本編ステージ用の敵（新しい技を持つ）
   MONSTERS.archer = {
-    name: '黒弓の射手', hp: 100,
+    name: '烏天狗', hp: 100,
     skills: [
-      { name: '矢の雨', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
-      { name: '狙撃', kind: 'single', power: 32, desc: '味方1人に32ダメージ' },
+      { name: '羽の雨', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
+      { name: '一矢', kind: 'single', power: 32, desc: '味方1人に32ダメージ' },
     ],
   };
   MONSTERS.duelist = {
-    name: '双剣士', hp: 130,
+    name: '鎌鼬', hp: 130,
     skills: [
-      { name: '回転斬り', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
-      { name: '突き', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
-      { name: '連撃', kind: 'single', power: 12, hits: 2, desc: '味方1人に12ダメージを2回（反撃の構えには2回とも返される）' },
+      { name: 'つむじ風', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
+      { name: '鎌突き', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
+      { name: '二連鎌', kind: 'single', power: 12, hits: 2, desc: '味方1人に12ダメージを2回（反撃の構えには2回とも返される）' },
     ],
   };
   MONSTERS.phantom = {
-    name: '幻影騎士', hp: 112,
+    name: '幻の具足', hp: 112,
     skills: [
       { name: 'なぎ払い', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
       { name: '斬撃', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
@@ -185,7 +185,7 @@
     ],
   };
   MONSTERS.assassin = {
-    name: '影の暗殺者', hp: 180,
+    name: '影法師', hp: 180,
     skills: [
       { name: '毒霧', kind: 'aoe', power: 10, desc: '味方全体に10ダメージ' },
       { name: '短剣', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
@@ -203,12 +203,12 @@
 
   // 長期戦用：技は同じで HP が高い
   const variant = (base, name, hp) => Object.assign({}, MONSTERS[base], { name, hp });
-  MONSTERS.biglizard = variant('lizard', '炎の大トカゲ', 170);
-  MONSTERS.bigwolf = variant('wolf', '影の大狼', 170);
-  MONSTERS.oldknight = variant('knight', '古城の騎士', 170);
+  MONSTERS.biglizard = variant('lizard', '大火蜥蜴', 170);
+  MONSTERS.bigwolf = variant('wolf', '大送り狼', 170);
+  MONSTERS.oldknight = variant('knight', '古具足', 170);
   // 防御を生かす問題用：HPは低めだが一撃が重い
   MONSTERS.giant = {
-    name: '石の巨人', hp: 90,
+    name: '石の大入道', hp: 90,
     skills: [
       { name: '地鳴り', kind: 'aoe', power: 18, desc: '味方全体に18ダメージ' },
       { name: '拳', kind: 'single', power: 28, desc: '味方1人に28ダメージ' },
@@ -216,7 +216,7 @@
     ],
   };
   MONSTERS.rockgiant = {
-    name: '岩山の巨人', hp: 110,
+    name: '岩の大入道', hp: 110,
     skills: [
       { name: '地鳴り', kind: 'aoe', power: 24, desc: '味方全体に24ダメージ' },
       { name: '拳', kind: 'single', power: 36, desc: '味方1人に36ダメージ' },
@@ -224,7 +224,7 @@
     ],
   };
   MONSTERS.biggiant = {
-    name: '大地の巨人', hp: 160,
+    name: '土の大入道', hp: 160,
     skills: [
       { name: '地鳴り', kind: 'aoe', power: 26, desc: '味方全体に26ダメージ' },
       { name: '拳', kind: 'single', power: 40, desc: '味方1人に40ダメージ' },
@@ -233,7 +233,7 @@
   };
   // 防衛（防御・回復）を多く使う問題用
   MONSTERS.irongiant = {
-    name: '鉄の巨人', hp: 80,
+    name: '鉄の大入道', hp: 80,
     skills: [
       { name: '地鳴り', kind: 'aoe', power: 30, desc: '味方全体に30ダメージ' },
       { name: '拳', kind: 'single', power: 40, desc: '味方1人に40ダメージ' },
@@ -241,7 +241,7 @@
     ],
   };
   MONSTERS.toad = {
-    name: '毒の大ガエル', hp: 90,
+    name: '大蝦蟇', hp: 90,
     skills: [
       { name: '毒液', kind: 'aoe', power: 16, desc: '味方全体に16ダメージ' },
       { name: '舌打ち', kind: 'single', power: 26, desc: '味方1人に26ダメージ' },
@@ -249,7 +249,7 @@
     ],
   };
   MONSTERS.gategiant = {
-    name: '門番の巨人', hp: 85,
+    name: '門番の大入道', hp: 85,
     skills: [
       { name: '踏み鳴らし', kind: 'aoe', power: 28, desc: '味方全体に28ダメージ' },
       { name: '棍棒', kind: 'single', power: 40, desc: '味方1人に40ダメージ' },
@@ -257,7 +257,7 @@
     ],
   };
   MONSTERS.rockking = {
-    name: '巨岩の王', hp: 140,
+    name: 'だいだらぼっち', hp: 140,
     skills: [
       { name: '岩なだれ', kind: 'aoe', power: 28, desc: '味方全体に28ダメージ' },
       { name: '押しつぶし', kind: 'single', power: 42, desc: '味方1人に42ダメージ' },
@@ -274,25 +274,25 @@
   };
   // かばう用：攻撃した味方を2倍で焼く全体攻撃
   MONSTERS.avenger = {
-    name: '報復の炎魔', hp: 185,
+    name: '祟り火', hp: 185,
     skills: [
-      { name: '報復の炎', kind: 'aoe', power: 18, punish: true, desc: '味方全体に18ダメージ。このターンに攻撃した味方は2倍（かばわれた味方の分は、戦士が通常の量で受ける）' },
+      { name: '報復の炎', kind: 'aoe', power: 18, punish: true, desc: '味方全体に18ダメージ。このターンに攻撃した味方は2倍（かばわれた味方の分は、武者が通常の量で受ける）' },
       { name: '火炎拳', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
       { name: '火の粉', kind: 'aoe', power: 10, desc: '味方全体に10ダメージ' },
     ],
   };
-  // 長期戦の終盤（すてみ・魔力集中・反転）
-  MONSTERS.bigironknight = variant('ironknight', '鋼の城主', 212);
-  MONSTERS.biggolem = variant('rockgolem', '山の巨像', 212);
+  // 長期戦の終盤（すてみ・火種ため・反転）
+  MONSTERS.bigironknight = variant('ironknight', '鋼の大具足', 212);
+  MONSTERS.biggolem = variant('rockgolem', '城ぬりかべ', 212);
   MONSTERS.swamplord = {
-    name: '沼の大主', hp: 268,
+    name: '泥田坊の主', hp: 268,
     skills: MONSTERS.bogslime.skills,
     rule: { kind: 'regen', amount: 60, name: '大再生',
       desc: '自分の行動の時点でHPが半分（134）以下なら、予定の行動の代わりにHPを60回復する。1戦闘に1回だけ' },
   };
-  MONSTERS.bigsorcerer = variant('sorcerer', '闇の大魔導師', 215);
+  MONSTERS.bigsorcerer = variant('sorcerer', '九尾の狐', 215);
   MONSTERS.bigwarlord = {
-    name: '狂戦士の王', hp: 260,
+    name: '鬼の大将', hp: 260,
     skills: MONSTERS.warlord.skills,
     rule: { kind: 'enrage', name: '逆上',
       desc: '自分の行動の時点でHPが半分（130）以下なら、攻撃のダメージが1.5倍（端数切り捨て）' },
@@ -311,7 +311,7 @@
   function actName(code) {
     if (code === ACT_ATTACK) return '攻撃';
     if (code === ACT_DEFEND) return '防御';
-    if (code === ACT_CHARGE) return '魔力集中';
+    if (code === ACT_CHARGE) return '火種ため';
     if (code === ACT_REVERSE) return '反転';
     if (code === ACT_SUTEMI) return 'すてみ';
     if (code === ACT_TAUNT) return '挑発';
@@ -345,7 +345,7 @@
     if (pr.noHeal) return allyCodes(Object.assign({}, pr, { noHeal: false }), i).filter(c => c < ACT_HEAL || c > ACT_HEAL + 2);   // 検証用：回復なし
     if (ALLIES[i].canHeal) {
       const c = [ACT_ATTACK, ACT_DEFEND, 2, 3, 4];
-      if (pr.revive) c.push(ACT_REVIVE, ACT_REVIVE + 1);   // 僧侶が自分を蘇生することはできない
+      if (pr.revive) c.push(ACT_REVIVE, ACT_REVIVE + 1);   // 薬師が自分を蘇生することはできない
       if (pr.pray) c.push(ACT_PRAY);
       if (pr.reverse) c.push(ACT_REVERSE);
       return c;
@@ -436,7 +436,7 @@
         const dodged = dodge && a.type === 'phys';
         if (dodged) { d = 0; dodge = false; }
         st.ehp -= d; st.dealt += d;
-        if (ev) ev.allies.push({ text: (sutemi ? 'すてみ' : smash ? '渾身の一撃' : '攻撃') + (boost ? '（魔力集中）' : '') + ' → ' + (dodged ? '見切られて0ダメージ' : d + 'ダメージ' + (halved ? '（半減）' : '')) });
+        if (ev) ev.allies.push({ text: (sutemi ? 'すてみ' : smash ? '渾身の一撃' : '攻撃') + (boost ? '（火種ため）' : '') + ' → ' + (dodged ? '見切られて0ダメージ' : d + 'ダメージ' + (halved ? '（半減）' : '')) });
       } else if (code === ACT_JAM) {
         jammed = true; nextStun[i] = true;
         if (ev) ev.allies.push({ text: '妨害（敵の行動を止める。次のターンは動けない）' });
@@ -455,7 +455,7 @@
         if (ev) ev.allies.push({ text: '祈り（次のターンの初めに全員を' + PRAY_HEAL + '回復）' });
       } else if (code === ACT_CHARGE) {
         st.charged[i] = true;
-        if (ev) ev.allies.push({ text: '魔力集中（次の攻撃が' + CHARGE_MULT + '倍）' });
+        if (ev) ev.allies.push({ text: '火種ため（次の攻撃が' + CHARGE_MULT + '倍）' });
       } else if (code === ACT_REVERSE) {
         reversing = true;
         if (ev) ev.allies.push({ text: '反転（このターン、敵の回復はダメージになる）' });
@@ -499,7 +499,7 @@
     } else if (sk.kind === 'dispel') {
       const lost = [0, 1, 2].filter(i => st.charged[i] && hp[i] > 0).map(i => ALLIES[i].name);
       st.charged[0] = st.charged[1] = st.charged[2] = false;
-      etext = sk.name + (lost.length ? ' → ' + lost.join('・') + 'の集中した魔力が消えた' : '（集中した魔力なし）');
+      etext = sk.name + (lost.length ? ' → ' + lost.join('・') + 'のためた火種が消えた' : '（ためた火種なし）');
     } else if (sk.kind === 'howl') {
       st.howl = true;
       etext = sk.name;
@@ -525,18 +525,18 @@
         if (tg === covered && hp[0] > 0) { note = '（' + ALLIES[tg].name + 'をかばった）'; tg = 0; }
         const guarded = defending[tg] && !sk.pierce;   // 影縫いは防御を無視する
         let d = guarded ? Math.floor(power / 2) : power;
-        const punished = sk.punish && attacked[tg];   // 報復の炎：攻撃した味方は2倍（かばった戦士は通常の量）
+        const punished = sk.punish && attacked[tg];   // 報復の炎：攻撃した味方は2倍（かばった武者は通常の量）
         if (punished) d *= 2;
         if (tg === 0 && taunting) d = Math.floor(d * TAUNT_CUT);
         hp[tg] = Math.max(0, hp[tg] - d);
         parts.push(ALLIES[tg].name + 'に' + d + note + (punished ? '（攻撃していたので2倍）' : '') + (guarded ? '（防御）' : defending[tg] ? '（防御を無視）' : '') + (tg === 0 && taunting ? '（挑発中）' : ''));
-        // 反撃：単体攻撃を戦士が受け、倒れなければ返す
+        // 反撃：単体攻撃を武者が受け、倒れなければ返す
         if (sk.kind === 'single' && tg === 0 && countering && hp[0] > 0) {
           st.ehp -= COUNTER_DMG; st.dealt += COUNTER_DMG;
-          parts.push('戦士の反撃 → ' + COUNTER_DMG + 'ダメージ');
+          parts.push('武者の反撃 → ' + COUNTER_DMG + 'ダメージ');
         }
       }
-      etext = enemyActName(m, ea) + (drawn ? '（挑発で戦士へ）' : '') + (howled ? '［2倍］' : '') + (enraged ? '［逆上］' : '') + ' → ' + parts.join('、');
+      etext = enemyActName(m, ea) + (drawn ? '（挑発で武者へ）' : '') + (howled ? '［2倍］' : '') + (enraged ? '［逆上］' : '') + ' → ' + parts.join('、');
     }
     // 灼熱：ターンの終わりに生きている味方全員へ
     if (st.burn && st.ehp > 0) {
