@@ -83,7 +83,9 @@
     mountlord: recolor(SPRITES.giant, [['#5a5f78', '#2e4a52'], ['#c9a27a', '#e8e0d0'], ['#ffd27a', '#9be7ff']]),
   });
   Object.assign(SPRITES, { k_lizard: SPRITES.lizard, k_fox: SPRITES.sorcerer, k_giant: SPRITES.giant, k_mud: SPRITES.slime, k_ninja: SPRITES.assassin, k_wolf: SPRITES.wolf, k_weasel: SPRITES.duelist, k_tengu: SPRITES.archer, k_reaper: SPRITES.reaper });
-  for (const k of ['wolf', 'weasel', 'tengu', 'reaper', 'fox', 'giant']) SPRITES['k2_' + k] = SPRITES['k_' + k];
+  for (const k of ['wolf', 'weasel', 'tengu', 'reaper', 'fox', 'giant', 'lizard', 'ninja']) SPRITES['k2_' + k] = SPRITES['k_' + k];
+  for (const k of ['wolf', 'fox', 'giant', 'ninja', 'lizard']) SPRITES['k3_' + k] = SPRITES['k_' + k];
+  Object.assign(SPRITES, { k2_oni: SPRITES.berserker, k2_toad: SPRITES.toad, k2_boss: SPRITES.warlord });
   // 命令の札（どの人形にも貼ってある）
   const FUDA = '<g transform="translate(82 3) rotate(8)"><rect width="11" height="18" rx="1" fill="#efe4cc" stroke="#8a6a46" stroke-width=".6"/><path d="M3 4h5M5.5 4v10M3 9h5M3 13h5" stroke="#b8382a" stroke-width="1.2"/></g>';
   const sprite = id => `<svg viewBox="0 0 100 80" aria-hidden="true">${SPRITES[id] || ''}${SPRITES[id] ? FUDA : ''}</svg>`;
@@ -151,7 +153,7 @@
         <div class="hpv">HP ${m.hp}</div>
         <ul>${m.skills.map(s => `<li><b>${esc(s.name)}</b>：${pz(s.desc)}</li>`).join('')}</ul>
         ${m.rule ? `<div class="rule"><b>条件・${esc(m.rule.name)}</b>　${pz(m.rule.desc)}</div>` : ''}
-        ${m.trait && E.TRAITS[m.trait] ? `<div class="rule trait"><b>性格・${esc(E.TRAITS[m.trait].name)}</b>　${pz(E.TRAITS[m.trait].desc)}</div>` : ''}
+        ${E.traitsOf(m).filter(t => E.TRAITS[t]).map(t => `<div class="rule trait"><b>性格・${esc(E.TRAITS[t].name)}</b>　${pz(E.TRAITS[t].desc)}</div>`).join('')}
       </div></div>`;
     }).join('');
   }
@@ -353,8 +355,8 @@
     });
     // 性格のある人形なら、行動の前に性格を自慢する
     const m = E.MONSTERS[p.truth.monster];
-    if (m.trait && E.TRAITS[m.trait]) {
-      const tr = E.TRAITS[m.trait];
+    for (const tk of E.traitsOf(m).filter(t => E.TRAITS[t])) {
+      const tr = E.TRAITS[tk];
       list.push({ log: `正体の性格：${tr.name}`, say: `今日の人形にはな、「${tr.name}」の性格を札に書き込んである。性格を持たせられる傀儡師など、江戸にわししかおらんぞ！` });
     }
     // 相手の行動

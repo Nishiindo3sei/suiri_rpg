@@ -320,8 +320,15 @@
       desc: 'そのターンに回復か蘇生を受けた味方がいれば、単体攻撃はその味方を狙う（いなければ台本どおり。挑発が優先）' },
     opportunist: { name: '隙を突く',
       desc: '単体攻撃で狙った味方が防御していたら、防御していない味方に狙いを変える（武者→陰陽師→薬師の順で最初の者。全員が防御していれば変えない。挑発が優先）' },
+    enrage: { name: '逆上',
+      desc: '自分のHPが最大HPの半分以下になると、攻撃のダメージが1.5倍になる（端数切り捨て。2倍の効果と重なる）' },
+    breakguard: { name: '守りを崩す',
+      desc: 'そのターンに2人以上が防御していたら、単体攻撃を全体攻撃に変える（威力はそのまま。防御の半減は効く。挑発されていれば変えない）' },
   };
-  const autoTarget = m => !!(m.trait && TRAITS[m.trait] && TRAITS[m.trait].aim);
+  const traitsOf = m => (m.trait ? (Array.isArray(m.trait) ? m.trait : [m.trait]) : []);
+  const hasTrait = (m, t) => traitsOf(m).includes(t);
+  const aimTrait = m => traitsOf(m).find(t => TRAITS[t] && TRAITS[t].aim);
+  const autoTarget = m => !!aimTrait(m);
   // 生きている味方のうちHPがいちばん低い者（同じなら番号の小さいほう）
   function weakest(hp) {
     let best = -1;
@@ -347,7 +354,7 @@
 
   function enemyActName(monster, a) {
     const sk = monster.skills[a.s];
-    if (sk.kind === 'single' && autoTarget(monster)) return TRAITS[monster.trait].aim + sk.name;
+    if (sk.kind === 'single' && autoTarget(monster)) return TRAITS[aimTrait(monster)].aim + sk.name;
     if (sk.kind === 'single') return ALLIES[a.t].name + 'に' + sk.name;
     return sk.name;
   }
@@ -537,30 +544,33 @@
       let power = sk.power + st.ebuff;
       const howled = st.howl;
       if (st.howl) { power *= 2; st.howl = false; }
-      const enraged = m.rule && m.rule.kind === 'enrage' && st.ehp * 2 <= m.hp;
+      const enraged = ((m.rule && m.rule.kind === 'enrage') || hasTrait(m, 'enrage')) && st.ehp * 2 <= m.hp;
       if (enraged) power = Math.floor(power * 1.5);
       const parts = [];
       // 性格で狙いが決まる場合（挑発は性格より優先）
-      let aim = ea.t, traitNote = '';
+      let aim = ea.t, traitNote = '', broke = false;
       if (sk.kind === 'single' && m.trait) {
         const alive = [0, 1, 2].filter(i => hp[i] > 0);
-        if (m.trait === 'bully') { aim = weakest(hp); traitNote = '弱い者いじめで'; }
-        else if (m.trait === 'revenge') {
+        // 狙いを決める性格（弱い者いじめ・仕返し）→ 狙いを変える性格（回復を嫌う・隙を突く）の順
+        if (hasTrait(m, 'bully')) { aim = weakest(hp); traitNote = '弱い者いじめで'; }
+        if (hasTrait(m, 'revenge')) {
           let best = -1;
           for (const i of alive) if (dmgBy[i] > 0 && (best < 0 || dmgBy[i] > dmgBy[best])) best = i;
           aim = best >= 0 ? best : (alive[0] ?? 0);
           traitNote = best >= 0 ? '仕返しで' : '';
-        } else if (m.trait === 'hateheal') {
+        }
+        if (hasTrait(m, 'hateheal')) {
           const h = alive.find(i => healed[i]);
           if (h !== undefined && h !== aim) { aim = h; traitNote = '回復を嫌って'; }
-        } else if (m.trait === 'opportunist') {
-          if (defending[aim] && hp[aim] > 0) {
-            const o = alive.find(i => !defending[i]);
-            if (o !== undefined) { aim = o; traitNote = '隙を突いて'; }
-          }
         }
+        if (hasTrait(m, 'opportunist') && defending[aim] && hp[aim] > 0) {
+          const o = alive.find(i => !defending[i]);
+          if (o !== undefined) { aim = o; traitNote = '隙を突いて'; }
+        }
+        // 守りを崩す：2人以上が防御していたら、単体攻撃を全体攻撃に変える（挑発されていれば変えない）
+        if (hasTrait(m, 'breakguard') && !taunting && defending.filter(Boolean).length >= 2) broke = true;
       }
-      let targets = sk.kind === 'aoe' ? [0, 1, 2] : new Array(sk.hits || 1).fill(aim);
+      let targets = sk.kind === 'aoe' || broke ? [0, 1, 2] : new Array(sk.hits || 1).fill(aim);
       const drawn = sk.kind === 'single' && !sk.pierce && taunting && hp[0] > 0 && aim !== 0;
       if (drawn) targets = targets.map(() => 0);
       for (let tg of targets) {
@@ -580,7 +590,7 @@
           parts.push('武者の反撃 → ' + COUNTER_DMG + 'ダメージ');
         }
       }
-      etext = enemyActName(m, ea) + (drawn ? '（挑発で武者へ）' : traitNote && sk.kind === 'single' ? '（' + traitNote + ALLIES[aim].name + 'へ）' : '') + (howled ? '［2倍］' : '') + (enraged ? '［逆上］' : '') + ' → ' + parts.join('、');
+      etext = enemyActName(m, ea) + (drawn ? '（挑発で武者へ）' : broke ? '（守りを崩して全体へ）' : traitNote && sk.kind === 'single' ? '（' + traitNote + ALLIES[aim].name + 'へ）' : '') + (howled ? '［2倍］' : '') + (enraged ? '［逆上］' : '') + ' → ' + parts.join('、');
     }
     // 灼熱：ターンの終わりに生きている味方全員へ
     if (st.burn && st.ehp > 0) {
@@ -692,11 +702,11 @@
       { name: '身を低くする', kind: 'howl', desc: '次の攻撃のダメージが2倍（重ねがけ不可）' },
     ],
   };
-  // 6ターン用：初代と同じ効果で、数値を6ターン向けにした二代目
+  // 新本編（6ターン）の人形：4ターン版と同じ効果で、数値を6ターン向けにしたもの
   const nidaime = (id, src, hp, aoe, single) => {
     const o = MONSTERS[src];
     MONSTERS[id] = Object.assign({}, o, {
-      name: '二代目' + o.name, hp,
+      name: o.name, hp,
       skills: o.skills.map(k => k.kind === 'aoe' ? Object.assign({}, k, { power: aoe, desc: '味方全体に' + aoe + 'ダメージ' })
         : k.kind === 'single' ? Object.assign({}, k, { power: single, desc: '味方1人に' + single + 'ダメージ' }) : k),
     });
@@ -711,19 +721,53 @@
     rule: { kind: 'regen', amount: 20, name: '再生',
       desc: '自分の行動の時点でHPが半分（50）以下なら、予定の行動の代わりにHPを20回復する。1戦闘に1回だけ' },
   };
+  // 第9・10問：6ターンから登場する性格つき
+  MONSTERS.k2_oni = {
+    name: '暴れ鬼', hp: 180, trait: 'enrage',
+    skills: [
+      { name: '地団駄', kind: 'aoe', power: 18, desc: '味方全体に18ダメージ' },
+      { name: '金棒', kind: 'single', power: 34, desc: '味方1人に34ダメージ' },
+      { name: '息を荒らげる', kind: 'howl', desc: '次の攻撃のダメージが2倍（重ねがけ不可）' },
+    ],
+  };
+  MONSTERS.k2_toad = {
+    name: '大がま', hp: 185, trait: 'breakguard',
+    skills: [
+      { name: '毒の霧', kind: 'aoe', power: 18, desc: '味方全体に18ダメージ' },
+      { name: '舌打ち', kind: 'single', power: 34, desc: '味方1人に34ダメージ' },
+      { name: 'ぬめり', kind: 'guard', phys: true, magic: false, desc: 'そのターンに受ける物理ダメージが半分' },
+    ],
+  };
+  MONSTERS.k2_boss = {
+    name: 'からくり大将', hp: 170, trait: ['bully', 'breakguard'],
+    skills: [
+      { name: '大太刀払い', kind: 'aoe', power: 20, desc: '味方全体に20ダメージ' },
+      { name: '大太刀', kind: 'single', power: 36, desc: '味方1人に36ダメージ' },
+      { name: '采配', kind: 'howl', desc: '次の攻撃のダメージが2倍（重ねがけ不可）' },
+    ],
+  };
   delete MONSTERS.__nidaime;
   nidaime('k2_wolf', 'k_wolf', 150, 18, 34);
-  nidaime('k2_weasel', 'k_weasel', 145, 20, 36);
-  nidaime('k2_tengu', 'k_tengu', 150, 20, 36);
-  nidaime('k2_reaper', 'k_reaper', 150, 20, 36);
+  nidaime('k2_weasel', 'k_weasel', 170, 20, 36);
+  nidaime('k2_tengu', 'k_tengu', 170, 20, 36);
+  nidaime('k2_reaper', 'k_reaper', 175, 20, 36);
   nidaime('k2_fox', 'k_fox', 155, 18, 30);
   nidaime('k2_giant', 'k_giant', 160, 18, 30);
+  nidaime('k2_lizard', 'k_lizard', 155, 18, 30);
+  nidaime('k2_ninja', 'k_ninja', 160, 18, 30);
+  // 第5問から：技が増えた味方に合わせて頑丈にした「改」
+  const kai = (id, src, hp) => { MONSTERS[id] = Object.assign({}, MONSTERS[src], { name: MONSTERS[src].name + '・改', hp }); };
+  kai('k3_wolf', 'k2_wolf', 170);
+  kai('k3_fox', 'k2_fox', 175);
+  kai('k3_giant', 'k2_giant', 180);
+  kai('k3_ninja', 'k2_ninja', 180);
+  kai('k3_lizard', 'k2_lizard', 175);
 
   root.Engine = {
     TURNS, ALLIES, MONSTERS, ACT_ATTACK, ACT_DEFEND, ACT_HEAL, ACT_CHARGE, ACT_SUTEMI, ACT_TAUNT,
     ACT_COVER, ACT_COUNTER, ACT_SMASH, ACT_JAM, ACT_REVIVE, ACT_PRAY, ACT_REVERSE, ONCE, STUNS,
     CHARGE_MULT, SUTEMI_MULT, TAUNT_CUT, COUNTER_DMG, SMASH_MULT, PRAY_HEAL, ALL_ATTACK, allAttack,
-    TRAITS, enemyOptions, actName, enemyActName, simulate, outcomeKey,
+    TRAITS, traitsOf, enemyOptions, actName, enemyActName, simulate, outcomeKey,
     cfgOf, allyCodes, initState, cloneState, stateKey, step,
   };
   if (typeof module !== 'undefined') module.exports = root.Engine;

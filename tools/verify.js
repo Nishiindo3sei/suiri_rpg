@@ -130,7 +130,8 @@ function minDefense(truth, pr, wantMax) {
 }
 
 // 勝てる指示の数（正確）。wantPlan なら勝てる指示を1つ組み立てて返す
-function countWins(truth, pr, wantPlan) {
+// cap を渡すと、cap を超えた時点で数えるのをやめる（cap 以下なら正確な数、超えたら cap より大きい値を返す）
+function countWins(truth, pr, wantPlan, cap) {
   const cfg = E.cfgOf(pr);
   const suffix = suffixCounter(pr, cfg.turns);
   const tb = makeTruthBound(pr, truth, cfg.turns);
@@ -148,6 +149,7 @@ function countWins(truth, pr, wantPlan) {
     for (const c of turnCombos(pr, ps)) {
       const ns = E.step(E.cloneState(st), t, c, truth, cfg, null);
       n += rec(t + 1, ns, nextPlanStun(ps, c));
+      if (cap && n > cap) break;
     }
     m.set(k, n);
     return n;
@@ -360,21 +362,33 @@ function check(idx, deep) {
 function enumWins(truth, pr, limit) {
   const cfg = E.cfgOf(pr);
   const tb = makeTruthBound(pr, truth, cfg.turns);
+  // まず「この先に勝ちがあるか」を記憶つきで調べ、勝てる枝だけをたどる
+  const memo = Array.from({ length: cfg.turns + 1 }, () => new Map());
+  const can = (t, st, ps) => {
+    if (st.end === 1) return true;
+    if (st.end === 2 || t >= cfg.turns) return false;
+    if (tb(st, t) < st.ehp) return false;
+    const k = bits(ps) + '|' + E.stateKey(st);
+    if (memo[t].has(k)) return memo[t].get(k);
+    let ok = false;
+    for (const c of turnCombos(pr, ps)) {
+      if (can(t + 1, E.step(E.cloneState(st), t, c, truth, cfg, null), nextPlanStun(ps, c))) { ok = true; break; }
+    }
+    memo[t].set(k, ok);
+    return ok;
+  };
   const out = [], cur = [];
   const rec = (t, st, ps) => {
     if (out.length >= (limit || 5000)) return;
-    if (st.end === 1) {   // 早く倒した：残りのターンは何でもよいので攻撃で埋める
-      out.push(cur.concat(new Array((cfg.turns - t) * 3).fill(0)));
-      return;
-    }
-    if (st.end === 2 || t >= cfg.turns) return;
-    if (tb(st, t) < st.ehp) return;
+    if (st.end === 1) { out.push(cur.concat(new Array((cfg.turns - t) * 3).fill(0))); return; }   // 早く倒した：残りは攻撃で埋める
     for (const c of turnCombos(pr, ps)) {
-      const ns = E.step(E.cloneState(st), t, c, truth, cfg, null);
-      cur.push(...c); rec(t + 1, ns, nextPlanStun(ps, c)); cur.length -= 3;
+      const ns = E.step(E.cloneState(st), t, c, truth, cfg, null), nps = nextPlanStun(ps, c);
+      if (!can(t + 1, ns, nps)) continue;
+      cur.push(...c); rec(t + 1, ns, nps); cur.length -= 3;
     }
   };
-  rec(0, E.initState(truth, cfg), PS0);
+  const st0 = E.initState(truth, cfg);
+  if (can(0, st0, PS0)) rec(0, st0, PS0);
   return out;
 }
 
@@ -384,7 +398,7 @@ function misidentWins(pr) {
   const aa = E.outcomeKey(E.simulate(E.allAttack(cfg.turns), pr.truth, false, 0, cfg));
   const others = allHypotheses(pr.candidates, cfg.turns).filter(h => h.monster !== pr.truth.monster &&
     E.outcomeKey(E.simulate(E.allAttack(cfg.turns), h, false, 0, cfg)) === aa);
-  const wins = enumWins(pr.truth, pr, 5000);
+  const wins = enumWins(pr.truth, pr, 20000);
   let bad = 0; const fooledBy = {};
   for (const w of wins) {
     const h = others.find(h => E.simulate(w, h, false, 0, cfg).win);
