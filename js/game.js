@@ -137,7 +137,7 @@
     $('alt').hidden = !others;
     $('alt').textContent = `別解に挑む（このステージには${others + 1}問）`;
     const c = cfg();
-    $('pintro').textContent = `${c.turns}ターン・味方の最大HP ${A.map((a, i) => a.name + c.hp[i]).join('／')}。` + p.intro;
+    $('pintro').innerHTML = pz(`${c.turns}ターン・味方の最大HP ${A.map((a, i) => a.name + c.hp[i]).join('／')}。` + p.intro);
     $('ordh').textContent = `指示：${c.turns}ターン分`;
     // 除外した敵は下へ（それ以外は元の並び順のまま）
     const order = p.candidates.filter(id => !(st.out && st.out[id])).concat(p.candidates.filter(id => st.out && st.out[id]));
@@ -148,12 +148,15 @@
       return `<div class="card mon${isTrue ? ' true' : ''}${out ? ' out' : ''}" data-mon="${id}" role="button" tabindex="0" aria-pressed="${out}" aria-label="${esc(m.name)}を候補から${out ? '戻す' : '外す'}">${sprite(id)}<div>
         <h3>${esc(m.name)}${out ? '<span class="tag">除外</span>' : ''}${isTrue ? ' <small style="color:var(--ok)">← 正体</small>' : ''}</h3>
         <div class="hpv">HP ${m.hp}</div>
-        <ul>${m.skills.map(s => `<li><b>${esc(s.name)}</b>：${esc(s.desc)}</li>`).join('')}</ul>
-        ${m.rule ? `<div class="rule"><b>条件・${esc(m.rule.name)}</b>　${esc(m.rule.desc)}</div>` : ''}
-        ${m.trait && E.TRAITS[m.trait] ? `<div class="rule trait"><b>性格・${esc(E.TRAITS[m.trait].name)}</b>　${esc(E.TRAITS[m.trait].desc)}</div>` : ''}
+        <ul>${m.skills.map(s => `<li><b>${esc(s.name)}</b>：${pz(s.desc)}</li>`).join('')}</ul>
+        ${m.rule ? `<div class="rule"><b>条件・${esc(m.rule.name)}</b>　${pz(m.rule.desc)}</div>` : ''}
+        ${m.trait && E.TRAITS[m.trait] ? `<div class="rule trait"><b>性格・${esc(E.TRAITS[m.trait].name)}</b>　${pz(E.TRAITS[m.trait].desc)}</div>` : ''}
       </div></div>`;
     }).join('');
   }
+
+  // 括弧書きは「（…）」にたたみ、押すと開く
+  const pz = t => esc(t).replace(/（[^（）]*）/g, m => m.length <= 10 ? m : `<span class="pz" data-pz role="button" tabindex="0" aria-expanded="false" title="くわしく"><span class="pzs">（…）</span><span class="pzt">${m}</span></span>`);
 
   // 描画：指示表
   // 技の説明（カーソルを合わせたとき・指示表の下に出す）
@@ -317,6 +320,7 @@
   function alignOrders() {
     const left = $('leftcol'), col = $('ordcol'), first = $('dex').firstElementChild;
     col.style.marginTop = '0px';
+    return;   // 人形帳を横に並べたので、高さ合わせは不要になった
     if (!first || col.getBoundingClientRect().left <= left.getBoundingClientRect().left + 10) return;
     const d = first.getBoundingClientRect().top - col.getBoundingClientRect().top;
     col.style.marginTop = Math.max(0, Math.round(d)) + 'px';
@@ -438,11 +442,16 @@
       const again = document.querySelector(`[data-mon="${id}"]`);
       if (again) again.focus();
     };
+    const togglePz = el => { const o = el.classList.toggle('open'); el.setAttribute('aria-expanded', o); };
     document.addEventListener('keydown', e => {
+      const z = e.target.closest && e.target.closest('[data-pz]');
+      if (z && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); togglePz(z); return; }
       const c = e.target.closest && e.target.closest('[data-mon]');
       if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleMon(c); }
     });
     document.addEventListener('click', e => {
+      const zc = e.target.closest('[data-pz]');
+      if (zc) { togglePz(zc); return; }
       const mc = e.target.closest('[data-mon]');
       if (mc) { toggleMon(mc); return; }
       const b = e.target.closest('button');

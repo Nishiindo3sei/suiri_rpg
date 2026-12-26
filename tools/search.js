@@ -47,6 +47,9 @@ for (let i = 0; i < tries && found < 10; i++) {
   // mindef=N：勝ち筋の防衛系の行動が最低 N 個要る真相だけ
   let md = '';
   if (a.mindef) { md = V.minDefense(truth, pr); if (md < Number(a.mindef)) { inc('防衛が少ない'); if (a.log) console.log('  防衛が少ない md=' + md); continue; } md = ' def=' + md; }
+  // misid=N：正体を取り違えても勝てる勝ち筋が N 個以下の真相だけ
+  let mi = '';
+  if (a.misid !== undefined) { const r = V.misidentWins(Object.assign({}, pr, { truth })); if (r.bad > Number(a.misid)) { inc('取り違えでも勝てる'); continue; } mi = ' misid=' + r.bad; }
   const k0 = V.keyNum(aa);
   const rem = hs.filter(h => V.keyNum(E.simulate(E.allAttack(cfg.turns), h, false, 0, cfg)) === k0);
   const remain = rem.length, remMon = new Set(rem.map(h => h.monster)).size;
@@ -58,7 +61,7 @@ for (let i = 0; i < tries && found < 10; i++) {
     if (!sp.won || sp.multiCommonWin || sp.identifiedAt < Number(a.minIdent || 2)) { inc(sp.multiCommonWin ? '特定せずに勝てる' : !sp.won ? '賢いプレイヤーが勝てない' : 'すぐ特定できる'); continue; }
     idinfo = ` id=${sp.identifiedAt} sorties=${sp.sorties}`;
   }
-  console.log(`wins=${w}${md} remain=${remain} mon=${remMon}${idinfo} :: ${desc} :: ${JSON.stringify(actions)}`);
+  console.log(`wins=${w}${md}${mi} remain=${remain} mon=${remMon}${idinfo} :: ${desc} :: ${JSON.stringify(actions)}`);
   found++;
 }
 console.log(stat);

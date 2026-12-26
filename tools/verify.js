@@ -351,7 +351,44 @@ function check(idx, deep) {
   return ok;
 }
 
-module.exports = { minDefense, countWins, totalPlans, findAllWin, randomPlan, allHypotheses, smartPlayer, fmtPlan, keyNum, needsSkill };
+// 勝てる指示をすべて並べる（limit を超えたら打ち切る）
+function enumWins(truth, pr, limit) {
+  const cfg = E.cfgOf(pr);
+  const tb = makeTruthBound(pr, truth, cfg.turns);
+  const out = [], cur = [];
+  const rec = (t, st, ps) => {
+    if (out.length >= (limit || 5000)) return;
+    if (st.end === 1) {   // 早く倒した：残りのターンは何でもよいので攻撃で埋める
+      out.push(cur.concat(new Array((cfg.turns - t) * 3).fill(0)));
+      return;
+    }
+    if (st.end === 2 || t >= cfg.turns) return;
+    if (tb(st, t) < st.ehp) return;
+    for (const c of turnCombos(pr, ps)) {
+      const ns = E.step(E.cloneState(st), t, c, truth, cfg, null);
+      cur.push(...c); rec(t + 1, ns, nextPlanStun(ps, c)); cur.length -= 3;
+    }
+  };
+  rec(0, E.initState(truth, cfg), PS0);
+  return out;
+}
+
+// 正体を取り違えても勝てるか：全員攻撃の報告と食い違わない「ほかの人形の筋書き」にも勝つ勝ち筋を数える
+function misidentWins(pr) {
+  const cfg = E.cfgOf(pr);
+  const aa = E.outcomeKey(E.simulate(E.allAttack(cfg.turns), pr.truth, false, 0, cfg));
+  const others = allHypotheses(pr.candidates, cfg.turns).filter(h => h.monster !== pr.truth.monster &&
+    E.outcomeKey(E.simulate(E.allAttack(cfg.turns), h, false, 0, cfg)) === aa);
+  const wins = enumWins(pr.truth, pr, 5000);
+  let bad = 0; const fooledBy = {};
+  for (const w of wins) {
+    const h = others.find(h => E.simulate(w, h, false, 0, cfg).win);
+    if (h) { bad++; fooledBy[h.monster] = (fooledBy[h.monster] || 0) + 1; }
+  }
+  return { wins: wins.length, bad, others: others.length, fooledBy };
+}
+
+module.exports = { enumWins, misidentWins, minDefense, countWins, totalPlans, findAllWin, randomPlan, allHypotheses, smartPlayer, fmtPlan, keyNum, needsSkill };
 
 if (require.main === module) {
   const args = process.argv.slice(2);
