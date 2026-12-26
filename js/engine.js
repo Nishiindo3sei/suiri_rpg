@@ -353,12 +353,10 @@
   }
 
   // 問題ごとの設定：ターン数と味方の最大HP
-  const enemyMaxHp = (id, cfg) => (cfg && cfg.ehp && cfg.ehp[id]) || MONSTERS[id].hp;
   function cfgOf(pr) {
     return {
       turns: (pr && pr.turns) || TURNS,
       hp: (pr && pr.allyHp) || ALLIES.map(a => a.maxHp),
-      ehp: (pr && pr.enemyHp) || null,   // 問題ごとの人形の最大HP（{id: HP}）。なければ人形帳の値
     };
   }
 
@@ -390,7 +388,7 @@
   // 戦闘の状態。end: 0=続行 1=勝ち 2=負け
   function initState(truth, cfg) {
     return {
-      hp: cfg.hp.slice(), ehp: enemyMaxHp(truth.monster, cfg), dealt: 0,
+      hp: cfg.hp.slice(), ehp: MONSTERS[truth.monster].hp, dealt: 0,
       howl: false, regen: false, charged: [false, false, false], stun: [false, false, false], end: 0, endTurn: 0,
       used: 0, pray: false, ebuff: 0, burn: false,
     };
@@ -510,14 +508,14 @@
     let etext = '';
     if (jammed) {
       etext = enemyActName(m, ea) + (sk.kind === 'guard' ? '（構えはすでに効いている。妨害で動きだけ止まった）' : '（妨害されて動けなかった）');
-    } else if (m.rule && m.rule.kind === 'regen' && !st.regen && st.ehp * 2 <= enemyMaxHp(truth.monster, cfg)) {
+    } else if (m.rule && m.rule.kind === 'regen' && !st.regen && st.ehp * 2 <= m.hp) {
       st.regen = true;
       if (reversing) {
         st.ehp -= m.rule.amount; st.dealt += m.rule.amount;
         etext = m.rule.name + '（' + enemyActName(m, ea) + 'の代わり）→ 反転されて' + m.rule.amount + 'ダメージ';
       } else {
         const before = st.ehp;
-        st.ehp = Math.min(enemyMaxHp(truth.monster, cfg), st.ehp + m.rule.amount);
+        st.ehp = Math.min(m.hp, st.ehp + m.rule.amount);
         etext = m.rule.name + '（' + enemyActName(m, ea) + 'の代わり）→ HP+' + (st.ehp - before);
       }
     } else if (sk.kind === 'guard' || sk.kind === 'dodge') {
@@ -539,7 +537,7 @@
       let power = sk.power + st.ebuff;
       const howled = st.howl;
       if (st.howl) { power *= 2; st.howl = false; }
-      const enraged = m.rule && m.rule.kind === 'enrage' && st.ehp * 2 <= enemyMaxHp(truth.monster, cfg);
+      const enraged = m.rule && m.rule.kind === 'enrage' && st.ehp * 2 <= m.hp;
       if (enraged) power = Math.floor(power * 1.5);
       const parts = [];
       // 性格で狙いが決まる場合（挑発は性格より優先）
@@ -665,24 +663,24 @@
   MONSTERS.k_weasel = {
     name: '鎌鼬', hp: 100, trait: 'revenge',
     skills: [
-      { name: 'つむじ風', kind: 'aoe', power: 16, desc: '味方全体に16ダメージ' },
-      { name: '鎌突き', kind: 'single', power: 30, desc: '味方1人に30ダメージ' },
+      { name: 'つむじ風', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
+      { name: '鎌突き', kind: 'single', power: 24, desc: '味方1人に24ダメージ' },
       { name: '風をまとう', kind: 'guard', phys: true, magic: false, desc: 'そのターンに受ける物理ダメージが半分' },
     ],
   };
   MONSTERS.k_tengu = {
     name: '烏天狗', hp: 105, trait: 'opportunist',
     skills: [
-      { name: '羽の雨', kind: 'aoe', power: 16, desc: '味方全体に16ダメージ' },
-      { name: '一矢', kind: 'single', power: 30, desc: '味方1人に30ダメージ' },
+      { name: '羽の雨', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
+      { name: '一矢', kind: 'single', power: 24, desc: '味方1人に24ダメージ' },
       { name: '風を読む', kind: 'guard', phys: false, magic: true, desc: 'そのターンに受ける術ダメージが半分' },
     ],
   };
   MONSTERS.k_reaper = {
     name: '死神', hp: 105, trait: 'hateheal',
     skills: [
-      { name: '黄泉の風', kind: 'aoe', power: 16, desc: '味方全体に16ダメージ' },
-      { name: '大鎌', kind: 'single', power: 30, desc: '味方1人に30ダメージ' },
+      { name: '黄泉の風', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
+      { name: '大鎌', kind: 'single', power: 24, desc: '味方1人に24ダメージ' },
       { name: '魂を研ぐ', kind: 'howl', desc: '次の攻撃のダメージが2倍（重ねがけ不可）' },
     ],
   };
@@ -694,6 +692,16 @@
       { name: '身を低くする', kind: 'howl', desc: '次の攻撃のダメージが2倍（重ねがけ不可）' },
     ],
   };
+  // 6ターン用：初代と同じ効果で、数値を6ターン向けにした二代目
+  const nidaime = (id, src, hp, aoe, single) => {
+    const o = MONSTERS[src];
+    MONSTERS[id] = Object.assign({}, o, {
+      name: '二代目' + o.name, hp,
+      skills: o.skills.map(k => k.kind === 'aoe' ? Object.assign({}, k, { power: aoe, desc: '味方全体に' + aoe + 'ダメージ' })
+        : k.kind === 'single' ? Object.assign({}, k, { power: single, desc: '味方1人に' + single + 'ダメージ' }) : k),
+    });
+  };
+  MONSTERS.__nidaime = nidaime;
   MONSTERS.k_mud = {
     name: '泥田坊', hp: 100,
     skills: [
@@ -703,12 +711,19 @@
     rule: { kind: 'regen', amount: 20, name: '再生',
       desc: '自分の行動の時点でHPが半分（50）以下なら、予定の行動の代わりにHPを20回復する。1戦闘に1回だけ' },
   };
+  delete MONSTERS.__nidaime;
+  nidaime('k2_wolf', 'k_wolf', 150, 18, 34);
+  nidaime('k2_weasel', 'k_weasel', 145, 20, 36);
+  nidaime('k2_tengu', 'k_tengu', 150, 20, 36);
+  nidaime('k2_reaper', 'k_reaper', 150, 20, 36);
+  nidaime('k2_fox', 'k_fox', 155, 18, 30);
+  nidaime('k2_giant', 'k_giant', 160, 18, 30);
 
   root.Engine = {
     TURNS, ALLIES, MONSTERS, ACT_ATTACK, ACT_DEFEND, ACT_HEAL, ACT_CHARGE, ACT_SUTEMI, ACT_TAUNT,
     ACT_COVER, ACT_COUNTER, ACT_SMASH, ACT_JAM, ACT_REVIVE, ACT_PRAY, ACT_REVERSE, ONCE, STUNS,
     CHARGE_MULT, SUTEMI_MULT, TAUNT_CUT, COUNTER_DMG, SMASH_MULT, PRAY_HEAL, ALL_ATTACK, allAttack,
-    TRAITS, enemyMaxHp, enemyOptions, actName, enemyActName, simulate, outcomeKey,
+    TRAITS, enemyOptions, actName, enemyActName, simulate, outcomeKey,
     cfgOf, allyCodes, initState, cloneState, stateKey, step,
   };
   if (typeof module !== 'undefined') module.exports = root.Engine;

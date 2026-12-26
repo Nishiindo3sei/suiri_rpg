@@ -21,8 +21,6 @@ const pr = { candidates: (a.cands || monster).split(','), turns: Number(a.turns 
 if (a.allyHp) pr.allyHp = a.allyHp.split(',').map(Number);
 for (const f of (a.flags || '').split(',').filter(Boolean)) pr[f] = true;
 if (a.requires) pr.requires = a.requires;
-// ehp=k_wolf:160,k_fox:150 で問題ごとの人形のHP
-if (a.ehp) pr.enemyHp = Object.fromEntries(a.ehp.split(',').map(kv => { const [k, v] = kv.split(':'); return [k, Number(v)]; }));
 const cfg = E.cfgOf(pr);
 const tries = Number(a.tries || 300), maxW = Number(a.maxW || 50);
 const opts = E.enemyOptions(E.MONSTERS[monster]);

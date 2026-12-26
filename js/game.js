@@ -83,6 +83,7 @@
     mountlord: recolor(SPRITES.giant, [['#5a5f78', '#2e4a52'], ['#c9a27a', '#e8e0d0'], ['#ffd27a', '#9be7ff']]),
   });
   Object.assign(SPRITES, { k_lizard: SPRITES.lizard, k_fox: SPRITES.sorcerer, k_giant: SPRITES.giant, k_mud: SPRITES.slime, k_ninja: SPRITES.assassin, k_wolf: SPRITES.wolf, k_weasel: SPRITES.duelist, k_tengu: SPRITES.archer, k_reaper: SPRITES.reaper });
+  for (const k of ['wolf', 'weasel', 'tengu', 'reaper', 'fox', 'giant']) SPRITES['k2_' + k] = SPRITES['k_' + k];
   // 命令の札（どの人形にも貼ってある）
   const FUDA = '<g transform="translate(82 3) rotate(8)"><rect width="11" height="18" rx="1" fill="#efe4cc" stroke="#8a6a46" stroke-width=".6"/><path d="M3 4h5M5.5 4v10M3 9h5M3 13h5" stroke="#b8382a" stroke-width="1.2"/></g>';
   const sprite = id => `<svg viewBox="0 0 100 80" aria-hidden="true">${SPRITES[id] || ''}${SPRITES[id] ? FUDA : ''}</svg>`;
@@ -147,7 +148,7 @@
       const out = !!(st.out && st.out[id]);
       return `<div class="card mon${isTrue ? ' true' : ''}${out ? ' out' : ''}" data-mon="${id}" role="button" tabindex="0" aria-pressed="${out}" aria-label="${esc(m.name)}を候補から${out ? '戻す' : '外す'}">${sprite(id)}<div>
         <h3>${esc(m.name)}${out ? '<span class="tag">除外</span>' : ''}${isTrue ? ' <small style="color:var(--ok)">← 正体</small>' : ''}</h3>
-        <div class="hpv">HP ${E.enemyMaxHp(id, c)}</div>
+        <div class="hpv">HP ${m.hp}</div>
         <ul>${m.skills.map(s => `<li><b>${esc(s.name)}</b>：${pz(s.desc)}</li>`).join('')}</ul>
         ${m.rule ? `<div class="rule"><b>条件・${esc(m.rule.name)}</b>　${pz(m.rule.desc)}</div>` : ''}
         ${m.trait && E.TRAITS[m.trait] ? `<div class="rule trait"><b>性格・${esc(E.TRAITS[m.trait].name)}</b>　${pz(E.TRAITS[m.trait].desc)}</div>` : ''}
@@ -310,7 +311,7 @@
       <div class="card">${sprite(p.truth.monster).replace('<svg', '<svg style="width:140px;height:112px;float:right"')}
         <h3 style="margin-bottom:10px">${esc(m.name)}</h3>
         <div class="enemy-act${ev.enemy.skipped ? ' skip' : ''}">${esc(ev.enemy.text)}</div>
-        <div>HP ${Math.max(0, ev.ehpBefore)} → <b>${eh}</b> / ${E.enemyMaxHp(p.truth.monster, E.cfgOf(p))}</div><div class="bar e"><i style="width:${eh / E.enemyMaxHp(p.truth.monster, E.cfgOf(p)) * 100}%"></i></div>
+        <div>HP ${Math.max(0, ev.ehpBefore)} → <b>${eh}</b> / ${m.hp}</div><div class="bar e"><i style="width:${eh / m.hp * 100}%"></i></div>
         ${step === n - 1 ? `<p style="margin-top:12px;color:var(--ok)">${sim.win ? m.name + 'を倒した。' : ''}</p>` : ''}
       </div></div>
       <div class="row"><button id="tprev" ${step === 0 ? 'disabled' : ''}>前のターン</button><button id="tnext" ${step >= n - 1 ? 'disabled' : ''}>次のターン</button></div>`;
