@@ -646,7 +646,7 @@
     ],
   };
   MONSTERS.k_fox = {
-    name: '化け狐', hp: 100,
+    name: '化け狐', hp: 125,
     skills: [
       { name: '狐火', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
       { name: 'ひっかき', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
@@ -654,7 +654,7 @@
     ],
   };
   MONSTERS.k_giant = {
-    name: '大入道', hp: 110,
+    name: '大入道', hp: 95,
     skills: [
       { name: '地鳴り', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
       { name: '拳', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
@@ -662,7 +662,7 @@
     ],
   };
   MONSTERS.k_ninja = {
-    name: '影法師', hp: 110,
+    name: '影法師', hp: 105,
     skills: [
       { name: '毒霧', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
       { name: '短刀', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
@@ -706,7 +706,7 @@
   const nidaime = (id, src, hp, aoe, single) => {
     const o = MONSTERS[src];
     MONSTERS[id] = Object.assign({}, o, {
-      name: o.name, hp,
+      name: (['k2_lizard', 'k2_fox', 'k2_giant', 'k2_ninja'].includes(id) ? '二代目' : '') + o.name, hp,
       skills: o.skills.map(k => k.kind === 'aoe' ? Object.assign({}, k, { power: aoe, desc: '味方全体に' + aoe + 'ダメージ' })
         : k.kind === 'single' ? Object.assign({}, k, { power: single, desc: '味方1人に' + single + 'ダメージ' }) : k),
     });
@@ -756,7 +756,7 @@
   nidaime('k2_lizard', 'k_lizard', 155, 18, 30);
   nidaime('k2_ninja', 'k_ninja', 160, 18, 30);
   // 第5問から：技が増えた味方に合わせて頑丈にした「改」
-  const kai = (id, src, hp) => { MONSTERS[id] = Object.assign({}, MONSTERS[src], { name: MONSTERS[src].name + '・改', hp }); };
+  const kai = (id, src, hp) => { MONSTERS[id] = Object.assign({}, MONSTERS[src], { name: MONSTERS[src].name.replace('二代目', '') + '・改', hp }); };
   kai('k3_wolf', 'k2_wolf', 170);
   kai('k3_fox', 'k2_fox', 175);
   kai('k3_giant', 'k2_giant', 180);
