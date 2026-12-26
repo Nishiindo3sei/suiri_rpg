@@ -147,7 +147,7 @@
       const out = !!(st.out && st.out[id]);
       return `<div class="card mon${isTrue ? ' true' : ''}${out ? ' out' : ''}" data-mon="${id}" role="button" tabindex="0" aria-pressed="${out}" aria-label="${esc(m.name)}を候補から${out ? '戻す' : '外す'}">${sprite(id)}<div>
         <h3>${esc(m.name)}${out ? '<span class="tag">除外</span>' : ''}${isTrue ? ' <small style="color:var(--ok)">← 正体</small>' : ''}</h3>
-        <div class="hpv">HP ${m.hp}</div>
+        <div class="hpv">HP ${E.enemyMaxHp(id, c)}</div>
         <ul>${m.skills.map(s => `<li><b>${esc(s.name)}</b>：${pz(s.desc)}</li>`).join('')}</ul>
         ${m.rule ? `<div class="rule"><b>条件・${esc(m.rule.name)}</b>　${pz(m.rule.desc)}</div>` : ''}
         ${m.trait && E.TRAITS[m.trait] ? `<div class="rule trait"><b>性格・${esc(E.TRAITS[m.trait].name)}</b>　${pz(E.TRAITS[m.trait].desc)}</div>` : ''}
@@ -310,7 +310,7 @@
       <div class="card">${sprite(p.truth.monster).replace('<svg', '<svg style="width:140px;height:112px;float:right"')}
         <h3 style="margin-bottom:10px">${esc(m.name)}</h3>
         <div class="enemy-act${ev.enemy.skipped ? ' skip' : ''}">${esc(ev.enemy.text)}</div>
-        <div>HP ${Math.max(0, ev.ehpBefore)} → <b>${eh}</b> / ${m.hp}</div><div class="bar e"><i style="width:${eh / m.hp * 100}%"></i></div>
+        <div>HP ${Math.max(0, ev.ehpBefore)} → <b>${eh}</b> / ${E.enemyMaxHp(p.truth.monster, E.cfgOf(p))}</div><div class="bar e"><i style="width:${eh / E.enemyMaxHp(p.truth.monster, E.cfgOf(p)) * 100}%"></i></div>
         ${step === n - 1 ? `<p style="margin-top:12px;color:var(--ok)">${sim.win ? m.name + 'を倒した。' : ''}</p>` : ''}
       </div></div>
       <div class="row"><button id="tprev" ${step === 0 ? 'disabled' : ''}>前のターン</button><button id="tnext" ${step >= n - 1 ? 'disabled' : ''}>次のターン</button></div>`;

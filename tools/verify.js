@@ -330,6 +330,11 @@ function check(idx, deep) {
   // 新本編（pr.v2）は勝ち筋を多めにしてよい（パズルは易しく、推理を主役にする）
   let ok = pr.v2 ? (n >= (pr.minWins || 10) && !aa.win && n / total < 0.05) : (n >= 1 && !aa.win && n / total < 0.005);
   const ns = needsSkill(pr);
+  if (pr.v2 && deep) {
+    const mi = misidentWins(pr);
+    console.log(`  取り違えでも勝てる勝ち筋: ${mi.bad} / ${mi.wins}（全員攻撃と矛盾しない他の人形の筋書き ${mi.others} 通りに対して）`);
+    ok = ok && mi.bad === 0;
+  }
   if (pr.minDef) {
     const md = minDefense(pr.truth, pr);
     console.log(`  防衛系の行動（最少）: ${md} / ${cfg.turns * 3}（目標 ${pr.minDef} 以上）`);
