@@ -78,6 +78,13 @@
       truth: { monster: 'k2_lizard', actions: [{ s: 1, t: 0 }, { s: 1, t: 0 }, { s: 1, t: 0 }, { s: 0, t: -1 }, { s: 1, t: 1 }, { s: 2, t: -1 }] },
     },
     {
+      title: '影縫いの糸', stage: '第4問', charge: true, sutemi: true, taunt: true, v2: true, minWins: 5, minDef: 3, turns: 6, allyHp: [60, 45, 45],
+      intro: '武者が「挑発」を覚えた（そのターンは攻撃せず、敵の単体攻撃を自分に引き寄せる。受けるダメージは0.75倍）。棚には、性格を持つ人形「送り狼」と、影法師に似た「影縫い」が加わった。影縫いの縫い止めは、挑発も防御も無視する。',
+      candidates: ['k2_lizard', 'k2_fox', 'k2_giant', 'k2_wolf', 'k2_shadow'],
+      tune: { k2_shadow: { hp: 175 } },
+      truth: { monster: 'k2_shadow', actions: [{ s: 1, t: 1 }, { s: 2, t: 0 }, { s: 1, t: 0 }, { s: 1, t: 1 }, { s: 0, t: -1 }, { s: 1, t: 0 }] },
+    },
+    {
       title: '反撃の型', stage: '第5問', charge: true, counter: true, sutemi: true, taunt: true, v2: true, minWins: 5, minDef: 3, turns: 6, allyHp: [60, 45, 45],
       intro: '武者が「反撃の構え」を覚えた（単体攻撃を受けたら、倒れていなければ反撃する）。味方の技が増えたので、棚の人形も頑丈な「改」に入れ替わった（技と性格は同じ）。棚には「鎌鼬」も加わった。鎌鼬は、そのターンにいちばん多くダメージを与えた味方に仕返しする。',
       candidates: ['k3_fox', 'k3_giant', 'k3_ninja', 'k3_wolf', 'k2_weasel', 'k3_lizard'],
@@ -102,91 +109,97 @@
       truth: { monster: 'k3_ninja', actions: [{ s: 2, t: -1 }, { s: 0, t: -1 }, { s: 1, t: 1 }, { s: 1, t: 0 }, { s: 1, t: 0 }, { s: 1, t: 2 }] },
     },
     {
-      title: '庇いの稽古', stage: '第6問', charge: true, counter: true, cover: true, jam: true, sutemi: true, taunt: true, v2: true, minWins: 5, minDef: 4, turns: 6, allyHp: [60, 45, 45],
-      intro: '武者が「かばう」を、陰陽師が「妨害」を覚えた（妨害は敵の行動を止めるが、次のターンは動けない）。棚には「烏天狗」が加わった。烏天狗は、防御している味方を避けて狙う。',
+      title: '庇いの稽古', stage: '第6問', charge: true, counter: true, jam: true, sutemi: true, taunt: true, v2: true, minWins: 5, minDef: 4, turns: 6, allyHp: [60, 45, 45],
+      intro: '陰陽師が「妨害」を覚えた（妨害は敵の行動を止めるが、次のターンは動けない）。棚には「烏天狗」が加わった。烏天狗は、防御している味方を避けて狙う。',
       candidates: ['k3_fox', 'k3_giant', 'k3_ninja', 'k3_wolf', 'k2_weasel', 'k2_tengu'],
       truth: { monster: 'k2_tengu', actions: [{ s: 0, t: -1 }, { s: 1, t: 2 }, { s: 2, t: -1 }, { s: 0, t: -1 }, { s: 0, t: -1 }, { s: 0, t: -1 }] },
     },
     {
-      title: '隙間風', stage: '第6問', charge: true, counter: true, cover: true, jam: true, sutemi: true, taunt: true, v2: true, minWins: 5, turns: 6, allyHp: [60, 45, 45],
-      intro: '武者が「かばう」を、陰陽師が「妨害」を覚えた（妨害は敵の行動を止めるが、次のターンは動けない）。棚には「烏天狗」が加わった。烏天狗は、防御している味方を避けて狙う。',
+      title: '隙間風', stage: '第6問', charge: true, counter: true, jam: true, sutemi: true, taunt: true, v2: true, minWins: 5, turns: 6, allyHp: [60, 45, 45],
+      intro: '陰陽師が「妨害」を覚えた（妨害は敵の行動を止めるが、次のターンは動けない）。棚には「烏天狗」が加わった。烏天狗は、防御している味方を避けて狙う。',
       candidates: ['k3_fox', 'k3_giant', 'k3_ninja', 'k3_wolf', 'k2_weasel', 'k2_tengu'],
       truth: { monster: 'k2_weasel', actions: [{ s: 0, t: -1 }, { s: 1, t: 0 }, { s: 1, t: 0 }, { s: 1, t: 0 }, { s: 1, t: 0 }, { s: 2, t: -1 }] },
     },
     {
-      title: '止めの札', stage: '第6問', charge: true, counter: true, cover: true, jam: true, sutemi: true, taunt: true, v2: true, minWins: 5, turns: 6, allyHp: [60, 45, 45],
-      intro: '武者が「かばう」を、陰陽師が「妨害」を覚えた（妨害は敵の行動を止めるが、次のターンは動けない）。棚には「烏天狗」が加わった。烏天狗は、防御している味方を避けて狙う。',
+      title: '止めの札', stage: '第6問', charge: true, counter: true, jam: true, sutemi: true, taunt: true, v2: true, minWins: 5, turns: 6, allyHp: [60, 45, 45],
+      intro: '陰陽師が「妨害」を覚えた（妨害は敵の行動を止めるが、次のターンは動けない）。棚には「烏天狗」が加わった。烏天狗は、防御している味方を避けて狙う。',
       candidates: ['k3_fox', 'k3_giant', 'k3_ninja', 'k3_wolf', 'k2_weasel', 'k2_tengu'],
       truth: { monster: 'k3_giant', actions: [{ s: 2, t: -1 }, { s: 1, t: 1 }, { s: 1, t: 0 }, { s: 1, t: 0 }, { s: 2, t: -1 }, { s: 1, t: 1 }] },
     },
     {
-      title: '身代わりの稽古', stage: '第6問', charge: true, counter: true, cover: true, jam: true, sutemi: true, taunt: true, requires: 'cover', v2: true, minWins: 5, minDef: 3, turns: 6, allyHp: [60, 45, 45],
-      intro: '武者が「かばう」を、陰陽師が「妨害」を覚えた（妨害は敵の行動を止めるが、次のターンは動けない）。今回の棚には「影縫い」がいる。影縫いの縫い止めは、挑発も防御も無視する。防げるのは、かばうだけ。',
+      title: '縫い止めの稽古', stage: '第6問', charge: true, counter: true, jam: true, sutemi: true, taunt: true, v2: true, minWins: 5, minDef: 3, turns: 6, allyHp: [60, 45, 45],
+      intro: '陰陽師が「妨害」を覚えた（妨害は敵の行動を止めるが、次のターンは動けない）。今回の棚には「影縫い」がいる。影縫いの縫い止めは、挑発も防御も無視する。',
       candidates: ['k3_fox', 'k3_giant', 'k2_shadow', 'k3_wolf', 'k2_weasel', 'k2_tengu'],
-      truth: { monster: 'k2_shadow', actions: [{ s: 2, t: 1 }, { s: 1, t: 2 }, { s: 1, t: 1 }, { s: 1, t: 1 }, { s: 2, t: 1 }, { s: 1, t: 0 }] },
+      truth: { monster: 'k2_shadow', actions: [{ s: 0, t: -1 }, { s: 0, t: -1 }, { s: 1, t: 0 }, { s: 0, t: -1 }, { s: 2, t: 0 }, { s: 2, t: 1 }] },
     },
     {
-      title: '足止めの稽古', stage: '第6問', charge: true, counter: true, cover: true, jam: true, sutemi: true, taunt: true, requires: 'jam', v2: true, minWins: 5, turns: 6, allyHp: [60, 45, 45],
-      intro: '武者が「かばう」を、陰陽師が「妨害」を覚えた（妨害は敵の行動を止めるが、次のターンは動けない）。今回の棚には「火車」がいる。火車の灼熱は、受けると以後ずっと毎ターン全員が焼かれる。止められるのは、妨害だけ。',
+      title: '足止めの稽古', stage: '第6問', charge: true, counter: true, jam: true, sutemi: true, taunt: true, requires: 'jam', v2: true, minWins: 5, turns: 6, allyHp: [60, 45, 45],
+      intro: '陰陽師が「妨害」を覚えた（妨害は敵の行動を止めるが、次のターンは動けない）。今回の棚には「火車」がいる。火車の灼熱は、受けると以後ずっと毎ターン全員が焼かれる。止められるのは、妨害だけ。',
       candidates: ['k3_fox', 'k3_giant', 'k2_kasha', 'k3_wolf', 'k2_weasel', 'k2_tengu'],
       truth: { monster: 'k2_kasha', actions: [{ s: 2, t: -1 }, { s: 1, t: 1 }, { s: 1, t: 0 }, { s: 0, t: -1 }, { s: 1, t: 1 }, { s: 1, t: 2 }] },
     },
     {
-      title: '彼岸の稽古', stage: '第7問', charge: true, counter: true, cover: true, jam: true, revive: true, sutemi: true, taunt: true, v2: true, minWins: 5, minDef: 3, turns: 6, allyHp: [60, 45, 45],
+      title: '彼岸の稽古', stage: '第7問', charge: true, counter: true, jam: true, revive: true, sutemi: true, taunt: true, v2: true, minWins: 5, minDef: 3, turns: 6, allyHp: [60, 45, 45],
       intro: '薬師が「蘇生」を覚えた（倒れた味方を最大HPの半分で起こす）。棚には「死神」が加わった。死神は、回復や蘇生を受けた味方を狙う。',
       candidates: ['k3_fox', 'k3_giant', 'k3_wolf', 'k2_weasel', 'k2_tengu', 'k2_reaper'],
       truth: { monster: 'k3_wolf', actions: [{ s: 2, t: -1 }, { s: 0, t: -1 }, { s: 2, t: -1 }, { s: 1, t: 0 }, { s: 1, t: 0 }, { s: 2, t: -1 }] },
     },
     {
-      title: '蘇りの札', stage: '第7問', charge: true, counter: true, cover: true, jam: true, revive: true, sutemi: true, taunt: true, v2: true, minWins: 5, minDef: 3, turns: 6, allyHp: [60, 45, 45],
+      title: '蘇りの札', stage: '第7問', charge: true, counter: true, jam: true, revive: true, sutemi: true, taunt: true, v2: true, minWins: 5, minDef: 3, turns: 6, allyHp: [60, 45, 45],
       intro: '薬師が「蘇生」を覚えた（倒れた味方を最大HPの半分で起こす）。棚には「死神」が加わった。死神は、回復や蘇生を受けた味方を狙う。',
       candidates: ['k3_fox', 'k3_giant', 'k3_wolf', 'k2_weasel', 'k2_tengu', 'k2_reaper'],
       truth: { monster: 'k2_reaper', actions: [{ s: 1, t: 2 }, { s: 2, t: -1 }, { s: 1, t: 1 }, { s: 0, t: -1 }, { s: 1, t: 2 }, { s: 1, t: 0 }] },
     },
     {
-      title: '灯籠流し', stage: '第7問', charge: true, counter: true, cover: true, jam: true, revive: true, sutemi: true, taunt: true, v2: true, minWins: 5, turns: 6, allyHp: [60, 45, 45],
+      title: '灯籠流し', stage: '第7問', charge: true, counter: true, jam: true, revive: true, sutemi: true, taunt: true, v2: true, minWins: 5, turns: 6, allyHp: [60, 45, 45],
       intro: '薬師が「蘇生」を覚えた（倒れた味方を最大HPの半分で起こす）。棚には「死神」が加わった。死神は、回復や蘇生を受けた味方を狙う。',
       candidates: ['k3_fox', 'k3_giant', 'k3_wolf', 'k2_weasel', 'k2_tengu', 'k2_reaper'],
       truth: { monster: 'k2_weasel', actions: [{ s: 0, t: -1 }, { s: 0, t: -1 }, { s: 2, t: -1 }, { s: 1, t: 0 }, { s: 0, t: -1 }, { s: 2, t: -1 }] },
     },
     {
-      title: '渾身の稽古', stage: '第8問', charge: true, counter: true, cover: true, jam: true, revive: true, smash: true, sutemi: true, taunt: true, v2: true, minWins: 5, minDef: 4, turns: 6, allyHp: [60, 45, 45],
+      title: '渾身の稽古', stage: '第8問', charge: true, counter: true, jam: true, revive: true, smash: true, sutemi: true, taunt: true, v2: true, minWins: 5, minDef: 4, turns: 6, allyHp: [60, 45, 45],
       intro: '武者が「渾身の一撃」を覚えた（2倍のダメージ。1戦闘に1回）。性格を持つ4体と、性格のない2体が棚に並ぶ。',
       candidates: ['k3_wolf', 'k2_weasel', 'k2_tengu', 'k2_reaper', 'k3_fox', 'k3_giant'],
       truth: { monster: 'k3_wolf', actions: [{ s: 2, t: -1 }, { s: 0, t: -1 }, { s: 1, t: 0 }, { s: 1, t: 0 }, { s: 1, t: 0 }, { s: 0, t: -1 }] },
     },
     {
-      title: '峠の茶屋', stage: '第8問', charge: true, counter: true, cover: true, jam: true, revive: true, smash: true, sutemi: true, taunt: true, v2: true, minWins: 5, minDef: 4, turns: 6, allyHp: [60, 45, 45],
+      title: '峠の茶屋', stage: '第8問', charge: true, counter: true, jam: true, revive: true, smash: true, sutemi: true, taunt: true, v2: true, minWins: 5, minDef: 4, turns: 6, allyHp: [60, 45, 45],
       intro: '武者が「渾身の一撃」を覚えた（2倍のダメージ。1戦闘に1回）。性格を持つ4体と、性格のない2体が棚に並ぶ。',
       candidates: ['k3_wolf', 'k2_weasel', 'k2_tengu', 'k2_reaper', 'k3_fox', 'k3_giant'],
       truth: { monster: 'k2_weasel', actions: [{ s: 0, t: -1 }, { s: 1, t: 0 }, { s: 0, t: -1 }, { s: 0, t: -1 }, { s: 0, t: -1 }, { s: 1, t: 0 }] },
     },
     {
-      title: '夜明け前', stage: '第8問', charge: true, counter: true, cover: true, jam: true, revive: true, smash: true, sutemi: true, taunt: true, v2: true, minWins: 5, minDef: 4, turns: 6, allyHp: [60, 45, 45],
+      title: '夜明け前', stage: '第8問', charge: true, counter: true, jam: true, revive: true, smash: true, sutemi: true, taunt: true, v2: true, minWins: 5, minDef: 4, turns: 6, allyHp: [60, 45, 45],
       intro: '武者が「渾身の一撃」を覚えた（2倍のダメージ。1戦闘に1回）。性格を持つ4体と、性格のない2体が棚に並ぶ。',
       candidates: ['k3_wolf', 'k2_weasel', 'k2_tengu', 'k2_reaper', 'k3_fox', 'k3_giant'],
       truth: { monster: 'k2_reaper', actions: [{ s: 0, t: -1 }, { s: 1, t: 2 }, { s: 0, t: -1 }, { s: 1, t: 1 }, { s: 0, t: -1 }, { s: 0, t: -1 }] },
     },
     {
-      title: '祈りの夜', stage: '第9問', charge: true, counter: true, cover: true, jam: true, pray: true, revive: true, smash: true, sutemi: true, taunt: true, v2: true, minWins: 5, minDef: 6, turns: 6, allyHp: [60, 45, 45],
+      title: '闇夜の針', stage: '第8問', charge: true, counter: true, jam: true, revive: true, smash: true, sutemi: true, taunt: true, v2: true, minWins: 5, minDef: 4, turns: 6, allyHp: [60, 45, 45],
+      intro: '武者が「渾身の一撃」を覚えた（2倍のダメージ。1戦闘に1回）。性格を持つ3体と、性格のない3体が棚に並ぶ。影縫いの縫い止めは、挑発も防御も無視する。',
+      candidates: ['k3_wolf', 'k2_weasel', 'k2_tengu', 'k2_shadow', 'k3_fox', 'k3_giant'],
+      truth: { monster: 'k2_shadow', actions: [{ s: 1, t: 1 }, { s: 2, t: 1 }, { s: 1, t: 1 }, { s: 2, t: 1 }, { s: 1, t: 1 }, { s: 1, t: 2 }] },
+    },
+    {
+      title: '祈りの夜', stage: '第9問', charge: true, counter: true, jam: true, pray: true, revive: true, smash: true, sutemi: true, taunt: true, v2: true, minWins: 5, minDef: 6, turns: 6, allyHp: [60, 45, 45],
       intro: '薬師が「祈り」を覚えた（次のターンの初めに全員を回復）。棚には、HPが半分を切ると逆上する「暴れ鬼」と、2人以上が防御すると守りを崩す「大がま」が加わった。',
       candidates: ['k3_wolf', 'k2_weasel', 'k2_reaper', 'k3_fox', 'k2_oni', 'k2_toad'],
       truth: { monster: 'k2_oni', actions: [{ s: 1, t: 0 }, { s: 1, t: 0 }, { s: 1, t: 0 }, { s: 1, t: 1 }, { s: 1, t: 0 }, { s: 2, t: -1 }] },
     },
     {
-      title: '鬼門', stage: '第9問', charge: true, counter: true, cover: true, jam: true, pray: true, revive: true, smash: true, sutemi: true, taunt: true, v2: true, minWins: 5, minDef: 6, turns: 6, allyHp: [60, 45, 45],
+      title: '鬼門', stage: '第9問', charge: true, counter: true, jam: true, pray: true, revive: true, smash: true, sutemi: true, taunt: true, v2: true, minWins: 5, minDef: 6, turns: 6, allyHp: [60, 45, 45],
       intro: '薬師が「祈り」を覚えた（次のターンの初めに全員を回復）。棚には、HPが半分を切ると逆上する「暴れ鬼」と、2人以上が防御すると守りを崩す「大がま」が加わった。',
       candidates: ['k3_wolf', 'k2_weasel', 'k2_reaper', 'k3_fox', 'k2_oni', 'k2_toad'],
       truth: { monster: 'k2_reaper', actions: [{ s: 0, t: -1 }, { s: 2, t: -1 }, { s: 0, t: -1 }, { s: 1, t: 2 }, { s: 1, t: 1 }, { s: 0, t: -1 }] },
     },
     {
-      title: '大将の間', stage: '第10問', charge: true, counter: true, cover: true, jam: true, pray: true, revive: true, smash: true, sutemi: true, taunt: true, v2: true, minWins: 5, minDef: 4, turns: 6, allyHp: [60, 45, 45],
+      title: '大将の間', stage: '第10問', charge: true, counter: true, jam: true, pray: true, revive: true, smash: true, sutemi: true, taunt: true, v2: true, minWins: 5, minDef: 4, turns: 6, allyHp: [60, 45, 45],
       intro: '最後の稽古。要の自信作「からくり大将」は、性格を2つ持つ。弱い者いじめと、守りを崩す。2つの性格が重なったときの動きを読もう。',
       candidates: ['k2_boss', 'k2_oni', 'k2_toad', 'k3_wolf', 'k2_reaper', 'k2_weasel'],
       truth: { monster: 'k2_toad', actions: [{ s: 1, t: 0 }, { s: 1, t: 1 }, { s: 1, t: 1 }, { s: 1, t: 1 }, { s: 1, t: 0 }, { s: 0, t: -1 }] },
     },
     {
-      title: '采配の稽古', stage: '第10問', charge: true, counter: true, cover: true, jam: true, pray: true, revive: true, smash: true, sutemi: true, taunt: true, v2: true, minWins: 5, turns: 6, allyHp: [60, 45, 45],
+      title: '采配の稽古', stage: '第10問', charge: true, counter: true, jam: true, pray: true, revive: true, smash: true, sutemi: true, taunt: true, v2: true, minWins: 5, turns: 6, allyHp: [60, 45, 45],
       intro: '最後の稽古。要の自信作「からくり大将」は、性格を2つ持つ。弱い者いじめと、守りを崩す。2つの性格が重なったときの動きを読もう。',
       candidates: ['k2_boss', 'k2_oni', 'k2_toad', 'k3_wolf', 'k2_reaper', 'k2_weasel'],
       truth: { monster: 'k2_boss', actions: [{ s: 1, t: 0 }, { s: 1, t: 0 }, { s: 1, t: 0 }, { s: 2, t: -1 }, { s: 1, t: 0 }, { s: 0, t: -1 }] },
@@ -416,14 +429,22 @@
     { name: '第1問', titles: ['稽古始め', '夜の工房', '灯の下'] },
     { name: '第2問', titles: ['影の札', '墨の稽古', '二枚目の札'] },
     { name: '第3問', titles: ['四つの棚', '捨て身の稽古', '夕暮れの稽古'] },
-    { name: '第4問', titles: ['挑発の間', '五つの影', '糸の先'] },
+    { name: '第4問', titles: ['挑発の間', '五つの影', '糸の先', '影縫いの糸'] },
     { name: '第5問', titles: ['反撃の型', '仕返しの庭', '改の棚', '返し技'] },
-    { name: '第6問', titles: ['庇いの稽古', '隙間風', '止めの札', '身代わりの稽古', '足止めの稽古'] },
+    { name: '第6問', titles: ['庇いの稽古', '隙間風', '止めの札', '縫い止めの稽古', '足止めの稽古'] },
     { name: '第7問', titles: ['彼岸の稽古', '蘇りの札', '灯籠流し'] },
-    { name: '第8問', titles: ['渾身の稽古', '峠の茶屋', '夜明け前'] },
+    { name: '第8問', titles: ['渾身の稽古', '峠の茶屋', '夜明け前', '闇夜の針'] },
     { name: '第9問', titles: ['祈りの夜', '鬼門'] },
     { name: '第10問', titles: ['大将の間', '采配の稽古'] },
   ];
+  // 問題ごとに人形の数値を少し変える（tune: { 人形ID: { hp, power: { 技番号: 威力 } } }）
+  // 調整した人形は別のIDで登録し、候補と正体をそのIDに置き換える
+  const Eng = root.Engine || require('./engine.js');
+  for (const pr of PROBLEMS) {
+    if (!pr.tune) continue;
+    pr.candidates = pr.candidates.map(id => Eng.tuned(id, pr.tune[id]));
+    pr.truth = Object.assign({}, pr.truth, { monster: Eng.tuned(pr.truth.monster, pr.tune[pr.truth.monster]) });
+  }
   // ステージに入っていない問題は「番外」として別に並べる
   root.PROBLEMS = PROBLEMS;
   root.STAGES = STAGES;

@@ -32,7 +32,9 @@ function countOne(idx) {
   const def = V.minDefense(pr.truth, pr);
   const without = {};
   for (const f of newSkills(idx)) without[f] = V.countWins(pr.truth, Object.assign({}, pr, { [f]: false }), false, 1e9);
-  return { idx, wins, def, without };
+  // 賢いプレイヤー（全員攻撃から始め、結果がいちばん細かく分かれる指示を選ぶ）の、出撃ごとの正体の候補の数
+  const sp = V.smartPlayer(pr, false);
+  return { idx, wins, def, without, trail: sp.trail.map(x => x.m), ident: sp.identifiedAt, sorties: sp.won ? sp.sorties : 0 };
 }
 
 if (process.argv[2] === '--one') {
@@ -95,10 +97,11 @@ launch(() => {
   lines.push('# 新本編 問題一覧', '');
   lines.push('`node tools/table.js` で作り直す。問題や人形の数値を変えたら作り直すこと。', '');
   lines.push('- 勝ち方：勝てる指示の数。ありうる指示の総数はステージで違う（「ステージ」の表）');
-  lines.push('- 守りの手：勝つのに最低限要る、防衛系の行動（防御・回復・蘇生・挑発・かばう・祈りなど）の数');
+  lines.push('- 守りの手：勝つのに最低限要る、防衛系の行動（防御・回復・蘇生・挑発・祈りなど）の数');
+  lines.push('- 候補の減り方：賢いプレイヤーが出撃するたびに、正体の候補が何体残るか（左端は出撃前。1手目は全員攻撃）');
+  lines.push('- 特定／勝利：正体が1体に決まった出撃と、勝った出撃が何手目か。賢いプレイヤーは指示を乱数で選ぶので、作り直すと少し変わることがある');
   lines.push('- 新技なし：そのステージで覚えた技を使わずに勝てる指示の数。0 ならその技が必須', '');
-  lines.push('| 問題 | 題名 | 正体 | 勝ち方 | 守りの手 | 新技なし |');
-  lines.push('|---|---|---|---|---|---|');
+  const t1 = [['問題', '題名', '正体', '勝ち方', '守りの手', '候補の減り方', '特定', '勝利', '新技なし']];
   let curStage = null, k = 0;
   const stageInfo = [];
   for (const i of idxs) {
@@ -108,18 +111,19 @@ launch(() => {
     k++;
     const ns = newSkills(i);
     const wo = ns.length ? ns.map(f => SKILL_NAMES[f] + 'なし ' + r.without[f] + (r.without[f] === 0 ? '（必須）' : '')).join('、') : '-';
-    t1.push([`${sn}-${k}`, pr.title, E.MONSTERS[pr.truth.monster].name, r.wins, r.def, wo]);
+    t1.push([`${sn}-${k}`, pr.title, E.MONSTERS[pr.truth.monster].name, r.wins, r.def, r.trail.join('→'), r.ident ? r.ident + '手目' : '-', r.sorties ? r.sorties + '手目' : '勝てず', wo]);
     if (k === 1) stageInfo.push({ sn, pr, ns, idx: [] });
     stageInfo[stageInfo.length - 1].idx.push(i);
   }
+  lines.push(...alignTable(t1));
   lines.push('', '## ステージ', '');
-  lines.push('| 問 | ターン | 味方HP | 新しい技 | 新しい技が必須な問題 | 候補 | ありうる指示の総数 |');
-  lines.push('|---|---|---|---|---|---|---|');
+  const t2 = [['問', 'ターン', '味方HP', '新しい技', '新しい技が必須な問題', '候補', 'ありうる指示の総数']];
   for (const s of stageInfo) {
     const pr = s.pr;
     const req = s.ns.map(f => SKILL_NAMES[f] + '：' + (s.idx.filter(i => results[i].without[f] === 0).map(i => PROBLEMS[i].title).join('・') || 'なし')).join('／') || '-';
-    lines.push(`| ${s.sn} | ${pr.turns} | ${(pr.allyHp || []).join('/')} | ${s.ns.map(f => SKILL_NAMES[f]).join('・') || (s.sn === 1 ? '（攻撃・防御・回復）' : 'なし')} | ${req} | ${[...new Set(s.idx.flatMap(i => PROBLEMS[i].candidates))].map(c => E.MONSTERS[c].name).join('、')} | ${V.totalPlans(pr)} |`);
+    t2.push([s.sn, pr.turns, (pr.allyHp || []).join('/'), s.ns.map(f => SKILL_NAMES[f]).join('・') || (s.sn === 1 ? '（攻撃・防御・回復）' : 'なし'), req, [...new Set(s.idx.flatMap(i => PROBLEMS[i].candidates))].map(c => E.MONSTERS[c].name).join('、'), V.totalPlans(pr)]);
   }
+  lines.push(...alignTable(t2));
   lines.push('');
   const out = path.join(__dirname, '..', 'docs', '問題一覧.md');
   fs.writeFileSync(out, lines.join('\n'), 'utf8');

@@ -88,7 +88,8 @@
   Object.assign(SPRITES, { k2_oni: SPRITES.berserker, k2_toad: SPRITES.toad, k2_boss: SPRITES.warlord, k2_shadow: SPRITES.phantom, k2_kasha: SPRITES.firebird });
   // 命令の札（どの人形にも貼ってある）
   const FUDA = '<g transform="translate(82 3) rotate(8)"><rect width="11" height="18" rx="1" fill="#efe4cc" stroke="#8a6a46" stroke-width=".6"/><path d="M3 4h5M5.5 4v10M3 9h5M3 13h5" stroke="#b8382a" stroke-width="1.2"/></g>';
-  const sprite = id => `<svg viewBox="0 0 100 80" aria-hidden="true">${SPRITES[id] || ''}${SPRITES[id] ? FUDA : ''}</svg>`;
+  // 数値を調整した人形（base を持つ）は元の人形の絵を使う
+  const sprite = id => { const sp = SPRITES[id] || (E.MONSTERS[id] && SPRITES[E.MONSTERS[id].base]); return `<svg viewBox="0 0 100 80" aria-hidden="true">${sp || ''}${sp ? FUDA : ''}</svg>`; };
 
   // 状態
   // 記録は問題の題名ごとに持つ（問題を並べ替えても消えない）

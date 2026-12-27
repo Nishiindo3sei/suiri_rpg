@@ -746,13 +746,13 @@
       { name: '采配', kind: 'howl', desc: '次の攻撃のダメージが2倍（重ねがけ不可）' },
     ],
   };
-  // 第6問の追加：かばう・妨害が要る人形
+  // 第6問の追加：防御貫通の人形と、妨害が要る人形
   MONSTERS.k2_shadow = {
     name: '影縫い', hp: 170,
     skills: [
       { name: '影の雨', kind: 'aoe', power: 18, desc: '味方全体に18ダメージ' },
       { name: '小柄', kind: 'single', power: 30, desc: '味方1人に30ダメージ' },
-      { name: '縫い止め', kind: 'single', power: 34, pierce: true, desc: '味方1人に34ダメージ。挑発も防御も無視する（かばうなら代わりに受けられる）' },
+      { name: '縫い止め', kind: 'single', power: 24, pierce: true, desc: '味方1人に24ダメージ。挑発も防御も無視する' },
     ],
   };
   MONSTERS.k2_kasha = {
@@ -780,12 +780,27 @@
   kai('k3_ninja', 'k2_ninja', 180);
   kai('k3_lizard', 'k2_lizard', 175);
 
+  // 問題ごとに数値を少し変えた人形を作る（t = { hp, power: { 技番号: 威力 } }）。元の人形は base に入れる
+  function tuned(base, t) {
+    if (!t) return base;
+    const pw = t.power || {};
+    const id = base + '~' + (t.hp || '') + '~' + Object.keys(pw).map(k => k + ':' + pw[k]).join(',');
+    if (!MONSTERS[id]) {
+      const b = MONSTERS[base];
+      MONSTERS[id] = Object.assign({}, b, {
+        base, hp: t.hp || b.hp,
+        skills: b.skills.map((s, k) => pw[k] == null ? s : Object.assign({}, s, { power: pw[k], desc: s.desc.replace(s.power + 'ダメージ', pw[k] + 'ダメージ') })),
+      });
+    }
+    return id;
+  }
+
   root.Engine = {
     TURNS, ALLIES, MONSTERS, ACT_ATTACK, ACT_DEFEND, ACT_HEAL, ACT_CHARGE, ACT_SUTEMI, ACT_TAUNT,
     ACT_COVER, ACT_COUNTER, ACT_SMASH, ACT_JAM, ACT_REVIVE, ACT_PRAY, ACT_REVERSE, ONCE, STUNS,
     CHARGE_MULT, SUTEMI_MULT, TAUNT_CUT, COUNTER_DMG, SMASH_MULT, PRAY_HEAL, ALL_ATTACK, allAttack,
     TRAITS, traitsOf, enemyOptions, actName, enemyActName, simulate, outcomeKey,
-    cfgOf, allyCodes, initState, cloneState, stateKey, step,
+    cfgOf, allyCodes, initState, cloneState, stateKey, step, tuned,
   };
   if (typeof module !== 'undefined') module.exports = root.Engine;
 })(typeof window !== 'undefined' ? window : globalThis);

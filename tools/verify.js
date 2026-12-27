@@ -266,8 +266,9 @@ function smartPlayer(pr, verbose) {
   let sorties = 0;
   let plan = E.allAttack(cfg.turns);
   // 特定の記録：正体が1体に決まった出撃の回数、正体が2体以上残るのに全員に勝てる指示があったか
-  const info = { identifiedAt: 0, monstersAfterFirst: 0, multiCommonWin: false, timeouts: 0 };
   const monsOf = hs => new Set(hs.map(h => h.monster)).size;
+  // trail：出撃ごとの残り（m=正体の候補の数、h=筋書きの数）。最初の要素は出撃前
+  const info = { identifiedAt: 0, monstersAfterFirst: 0, multiCommonWin: false, timeouts: 0, trail: [{ m: monsOf(H), h: H.length }] };
   while (sorties < 10) {
     sorties++;
     const res = E.simulate(plan, pr.truth, false, 0, cfg);
@@ -276,6 +277,7 @@ function smartPlayer(pr, verbose) {
     if (res.win) return Object.assign({ sorties, won: true }, info);
     H = H.filter(h => keyNum(E.simulate(plan, h, false, 0, cfg)) === key);
     const nm = monsOf(H);
+    info.trail.push({ m: nm, h: H.length });
     if (sorties === 1) info.monstersAfterFirst = nm;
     if (nm === 1 && !info.identifiedAt) info.identifiedAt = sorties;
     if (verbose) console.log(`    残る仮説: ${H.length}（正体の候補 ${nm}体）`);
