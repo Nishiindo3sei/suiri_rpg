@@ -111,7 +111,7 @@ launch(() => {
     k++;
     const ns = newSkills(i);
     const wo = ns.length ? ns.map(f => SKILL_NAMES[f] + 'なし ' + r.without[f] + (r.without[f] === 0 ? '（必須）' : '')).join('、') : '-';
-    t1.push([`${sn}-${k}`, pr.title, E.MONSTERS[pr.truth.monster].name, r.wins, r.def, r.trail.join('→'), r.ident ? r.ident + '手目' : '-', r.sorties ? r.sorties + '手目' : '勝てず', wo]);
+    t1.push([`${sn}-${k}`, pr.title, E.MONSTERS[pr.truth.monster].name, r.wins, r.def, r.trail.join('->'), r.ident ? r.ident + '手目' : '-', r.sorties ? r.sorties + '手目' : '勝てず', wo]);
     if (k === 1) stageInfo.push({ sn, pr, ns, idx: [] });
     stageInfo[stageInfo.length - 1].idx.push(i);
   }
