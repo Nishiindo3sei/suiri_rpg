@@ -96,6 +96,12 @@
       truth: { monster: 'k3_fox', actions: [{ s: 0, t: -1 }, { s: 1, t: 1 }, { s: 1, t: 1 }, { s: 1, t: 2 }, { s: 2, t: -1 }, { s: 1, t: 2 }] },
     },
     {
+      title: '返し技', stage: '第5問', charge: true, counter: true, sutemi: true, taunt: true, requires: 'counter', v2: true, minWins: 5, turns: 6, allyHp: [60, 45, 45],
+      intro: '武者が「反撃の構え」を覚えた（単体攻撃を受けたら、倒れていなければ反撃する）。味方の技が増えたので、棚の人形も頑丈な「改」に入れ替わった（技と性格は同じ）。棚には「鎌鼬」も加わった。鎌鼬は、そのターンにいちばん多くダメージを与えた味方に仕返しする。',
+      candidates: ['k3_fox', 'k3_giant', 'k3_ninja', 'k3_wolf', 'k2_weasel', 'k3_lizard'],
+      truth: { monster: 'k3_ninja', actions: [{ s: 2, t: -1 }, { s: 0, t: -1 }, { s: 1, t: 1 }, { s: 1, t: 0 }, { s: 1, t: 0 }, { s: 1, t: 2 }] },
+    },
+    {
       title: '庇いの稽古', stage: '第6問', charge: true, counter: true, cover: true, jam: true, sutemi: true, taunt: true, v2: true, minWins: 5, minDef: 4, turns: 6, allyHp: [60, 45, 45],
       intro: '武者が「かばう」を、陰陽師が「妨害」を覚えた（妨害は敵の行動を止めるが、次のターンは動けない）。棚には「烏天狗」が加わった。烏天狗は、防御している味方を避けて狙う。',
       candidates: ['k3_fox', 'k3_giant', 'k3_ninja', 'k3_wolf', 'k2_weasel', 'k2_tengu'],
@@ -112,6 +118,18 @@
       intro: '武者が「かばう」を、陰陽師が「妨害」を覚えた（妨害は敵の行動を止めるが、次のターンは動けない）。棚には「烏天狗」が加わった。烏天狗は、防御している味方を避けて狙う。',
       candidates: ['k3_fox', 'k3_giant', 'k3_ninja', 'k3_wolf', 'k2_weasel', 'k2_tengu'],
       truth: { monster: 'k3_giant', actions: [{ s: 2, t: -1 }, { s: 1, t: 1 }, { s: 1, t: 0 }, { s: 1, t: 0 }, { s: 2, t: -1 }, { s: 1, t: 1 }] },
+    },
+    {
+      title: '身代わりの稽古', stage: '第6問', charge: true, counter: true, cover: true, jam: true, sutemi: true, taunt: true, requires: 'cover', v2: true, minWins: 5, minDef: 3, turns: 6, allyHp: [60, 45, 45],
+      intro: '武者が「かばう」を、陰陽師が「妨害」を覚えた（妨害は敵の行動を止めるが、次のターンは動けない）。今回の棚には「影縫い」がいる。影縫いの縫い止めは、挑発も防御も無視する。防げるのは、かばうだけ。',
+      candidates: ['k3_fox', 'k3_giant', 'k2_shadow', 'k3_wolf', 'k2_weasel', 'k2_tengu'],
+      truth: { monster: 'k2_shadow', actions: [{ s: 2, t: 1 }, { s: 1, t: 2 }, { s: 1, t: 1 }, { s: 1, t: 1 }, { s: 2, t: 1 }, { s: 1, t: 0 }] },
+    },
+    {
+      title: '足止めの稽古', stage: '第6問', charge: true, counter: true, cover: true, jam: true, sutemi: true, taunt: true, requires: 'jam', v2: true, minWins: 5, turns: 6, allyHp: [60, 45, 45],
+      intro: '武者が「かばう」を、陰陽師が「妨害」を覚えた（妨害は敵の行動を止めるが、次のターンは動けない）。今回の棚には「火車」がいる。火車の灼熱は、受けると以後ずっと毎ターン全員が焼かれる。止められるのは、妨害だけ。',
+      candidates: ['k3_fox', 'k3_giant', 'k2_kasha', 'k3_wolf', 'k2_weasel', 'k2_tengu'],
+      truth: { monster: 'k2_kasha', actions: [{ s: 2, t: -1 }, { s: 1, t: 1 }, { s: 1, t: 0 }, { s: 0, t: -1 }, { s: 1, t: 1 }, { s: 1, t: 2 }] },
     },
     {
       title: '彼岸の稽古', stage: '第7問', charge: true, counter: true, cover: true, jam: true, revive: true, sutemi: true, taunt: true, v2: true, minWins: 5, minDef: 3, turns: 6, allyHp: [60, 45, 45],
@@ -399,8 +417,8 @@
     { name: '第2問', titles: ['影の札', '墨の稽古', '二枚目の札'] },
     { name: '第3問', titles: ['四つの棚', '捨て身の稽古', '夕暮れの稽古'] },
     { name: '第4問', titles: ['挑発の間', '五つの影', '糸の先'] },
-    { name: '第5問', titles: ['反撃の型', '仕返しの庭', '改の棚'] },
-    { name: '第6問', titles: ['庇いの稽古', '隙間風', '止めの札'] },
+    { name: '第5問', titles: ['反撃の型', '仕返しの庭', '改の棚', '返し技'] },
+    { name: '第6問', titles: ['庇いの稽古', '隙間風', '止めの札', '身代わりの稽古', '足止めの稽古'] },
     { name: '第7問', titles: ['彼岸の稽古', '蘇りの札', '灯籠流し'] },
     { name: '第8問', titles: ['渾身の稽古', '峠の茶屋', '夜明け前'] },
     { name: '第9問', titles: ['祈りの夜', '鬼門'] },

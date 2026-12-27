@@ -85,7 +85,7 @@ launch(() => {
   for (const s of stageInfo) {
     const pr = s.pr;
     const req = s.ns.map(f => SKILL_NAMES[f] + '：' + (s.idx.filter(i => results[i].without[f] === 0).map(i => PROBLEMS[i].title).join('・') || 'なし')).join('／') || '—';
-    lines.push(`| ${s.sn} | ${pr.turns} | ${(pr.allyHp || []).join('/')} | ${s.ns.map(f => SKILL_NAMES[f]).join('・') || (s.sn === 1 ? '（攻撃・防御・回復）' : 'なし')} | ${req} | ${pr.candidates.map(c => E.MONSTERS[c].name).join('、')} | ${V.totalPlans(pr)} |`);
+    lines.push(`| ${s.sn} | ${pr.turns} | ${(pr.allyHp || []).join('/')} | ${s.ns.map(f => SKILL_NAMES[f]).join('・') || (s.sn === 1 ? '（攻撃・防御・回復）' : 'なし')} | ${req} | ${[...new Set(s.idx.flatMap(i => PROBLEMS[i].candidates))].map(c => E.MONSTERS[c].name).join('、')} | ${V.totalPlans(pr)} |`);
   }
   lines.push('');
   const out = path.join(__dirname, '..', 'docs', '問題一覧.md');

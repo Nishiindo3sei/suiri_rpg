@@ -746,6 +746,23 @@
       { name: '采配', kind: 'howl', desc: '次の攻撃のダメージが2倍（重ねがけ不可）' },
     ],
   };
+  // 第6問の追加：かばう・妨害が要る人形
+  MONSTERS.k2_shadow = {
+    name: '影縫い', hp: 170,
+    skills: [
+      { name: '影の雨', kind: 'aoe', power: 18, desc: '味方全体に18ダメージ' },
+      { name: '小柄', kind: 'single', power: 30, desc: '味方1人に30ダメージ' },
+      { name: '縫い止め', kind: 'single', power: 34, pierce: true, desc: '味方1人に34ダメージ。挑発も防御も無視する（かばうなら代わりに受けられる）' },
+    ],
+  };
+  MONSTERS.k2_kasha = {
+    name: '火車', hp: 150,
+    skills: [
+      { name: '火の輪', kind: 'aoe', power: 18, desc: '味方全体に18ダメージ' },
+      { name: '爪', kind: 'single', power: 34, desc: '味方1人に34ダメージ' },
+      { name: '灼熱', kind: 'burn', desc: '以後、毎ターンの終わりに味方全員が6ダメージ（防御では減らない。重ねがけ不可）' },
+    ],
+  };
   delete MONSTERS.__nidaime;
   nidaime('k2_wolf', 'k_wolf', 150, 18, 34);
   nidaime('k2_weasel', 'k_weasel', 170, 20, 36);
