@@ -57,6 +57,39 @@ function launch(done) {
   }
 }
 
+// 表示幅（全角は2）をそろえて、テキストのまま読んでも列の頭がそろう表にする
+function dispWidth(str) {
+  let w = 0;
+  for (const ch of String(str)) { const c = ch.codePointAt(0); w += (c > 0xff && !(c >= 0xff61 && c <= 0xff9f)) ? 2 : 1; }
+  return w;
+}
+function alignTable(rows) {
+  const n = Math.max(...rows.map(r => r.length));
+  const wid = [];
+  for (let j = 0; j < n; j++) wid[j] = Math.max(3, ...rows.map(r => dispWidth(r[j] ?? '')));
+  const pad = (c, j) => String(c ?? '') + ' '.repeat(wid[j] - dispWidth(c ?? ''));
+  const line = r => '| ' + wid.map((_, j) => pad(r[j], j)).join(' | ') + ' |';
+  return [line(rows[0]), '|' + wid.map(w => '-'.repeat(w + 2)).join('|') + '|', ...rows.slice(1).map(line)];
+}
+// 既存のmdの表だけをそろえ直す（数え直さない）
+if (process.argv.includes('--align')) {
+  const out = path.join(__dirname, '..', 'docs', '問題一覧.md');
+  const src = fs.readFileSync(out, 'utf8').split('\n');
+  const res = [];
+  for (let i = 0; i < src.length;) {
+    if (!src[i].startsWith('|')) { res.push(src[i++]); continue; }
+    const rows = [];
+    for (; i < src.length && src[i].startsWith('|'); i++) {
+      if (/^\|[\s|:-]+\|$/.test(src[i])) continue;
+      rows.push(src[i].slice(1, -1).split('|').map(c => c.trim()));
+    }
+    res.push(...alignTable(rows));
+  }
+  fs.writeFileSync(out, res.join('\n'), 'utf8');
+  console.error('そろえ直した: ' + out);
+  process.exit(0);
+}
+
 launch(() => {
   const lines = [];
   lines.push('# 新本編 問題一覧', '');
@@ -74,8 +107,8 @@ launch(() => {
     if (sn !== curStage) { curStage = sn; k = 0; }
     k++;
     const ns = newSkills(i);
-    const wo = ns.length ? ns.map(f => SKILL_NAMES[f] + 'なし ' + r.without[f] + (r.without[f] === 0 ? '（必須）' : '')).join('、') : '—';
-    lines.push(`| ${sn}-${k} | ${pr.title} | ${E.MONSTERS[pr.truth.monster].name} | ${r.wins} | ${r.def} | ${wo} |`);
+    const wo = ns.length ? ns.map(f => SKILL_NAMES[f] + 'なし ' + r.without[f] + (r.without[f] === 0 ? '（必須）' : '')).join('、') : '-';
+    t1.push([`${sn}-${k}`, pr.title, E.MONSTERS[pr.truth.monster].name, r.wins, r.def, wo]);
     if (k === 1) stageInfo.push({ sn, pr, ns, idx: [] });
     stageInfo[stageInfo.length - 1].idx.push(i);
   }
@@ -84,7 +117,7 @@ launch(() => {
   lines.push('|---|---|---|---|---|---|---|');
   for (const s of stageInfo) {
     const pr = s.pr;
-    const req = s.ns.map(f => SKILL_NAMES[f] + '：' + (s.idx.filter(i => results[i].without[f] === 0).map(i => PROBLEMS[i].title).join('・') || 'なし')).join('／') || '—';
+    const req = s.ns.map(f => SKILL_NAMES[f] + '：' + (s.idx.filter(i => results[i].without[f] === 0).map(i => PROBLEMS[i].title).join('・') || 'なし')).join('／') || '-';
     lines.push(`| ${s.sn} | ${pr.turns} | ${(pr.allyHp || []).join('/')} | ${s.ns.map(f => SKILL_NAMES[f]).join('・') || (s.sn === 1 ? '（攻撃・防御・回復）' : 'なし')} | ${req} | ${[...new Set(s.idx.flatMap(i => PROBLEMS[i].candidates))].map(c => E.MONSTERS[c].name).join('、')} | ${V.totalPlans(pr)} |`);
   }
   lines.push('');
