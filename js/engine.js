@@ -662,7 +662,7 @@
     ],
   };
   MONSTERS.k_ninja = {
-    name: '影法師', hp: 105,
+    name: '影法師', hp: 100,
     skills: [
       { name: '毒霧', kind: 'aoe', power: 12, desc: '味方全体に12ダメージ' },
       { name: '短刀', kind: 'single', power: 20, desc: '味方1人に20ダメージ' },
@@ -771,14 +771,32 @@
   nidaime('k2_fox', 'k_fox', 155, 18, 30);
   nidaime('k2_giant', 'k_giant', 160, 18, 30);
   nidaime('k2_lizard', 'k_lizard', 155, 18, 30);
-  nidaime('k2_ninja', 'k_ninja', 160, 18, 30);
+  nidaime('k2_ninja', 'k_ninja', 140, 18, 30);   // 身かわしは物理も術も半減するので、HPは低め
   // 第5問から：技が増えた味方に合わせて頑丈にした「改」
   const kai = (id, src, hp) => { MONSTERS[id] = Object.assign({}, MONSTERS[src], { name: MONSTERS[src].name.replace('二代目', '') + '・改', hp }); };
   kai('k3_wolf', 'k2_wolf', 170);
   kai('k3_fox', 'k2_fox', 175);
   kai('k3_giant', 'k2_giant', 180);
-  kai('k3_ninja', 'k2_ninja', 180);
+  kai('k3_ninja', 'k2_ninja', 160);
   kai('k3_lizard', 'k2_lizard', 175);
+
+  // 後半用：4つ目の技に「防御も挑発も無視する」単体攻撃を持つ「〇〇・極」（k4_ キー）
+  const kiwami = (id, src, hp, pname, ppow) => {
+    const o = MONSTERS[src];
+    MONSTERS[id] = Object.assign({}, o, {
+      name: o.name.replace('・改', '') + '・極', hp,
+      skills: o.skills.concat([{ name: pname, kind: 'single', power: ppow, pierce: true, desc: '味方1人に' + ppow + 'ダメージ。挑発も防御も無視する' }]),
+    });
+  };
+  kiwami('k4_wolf', 'k3_wolf', 185, '影喰い', 32);
+  kiwami('k4_weasel', 'k2_weasel', 185, '真空斬り', 32);
+  kiwami('k4_tengu', 'k2_tengu', 185, '鎧通し', 32);
+  kiwami('k4_reaper', 'k2_reaper', 190, '魂抜き', 32);
+  kiwami('k4_fox', 'k3_fox', 190, '狐の針', 32);
+  kiwami('k4_giant', 'k3_giant', 195, '鉄槌', 32);
+  kiwami('k4_oni', 'k2_oni', 195, '鬼の爪', 32);
+  kiwami('k4_toad', 'k2_toad', 200, '毒針', 32);
+  kiwami('k4_boss', 'k2_boss', 190, '天下一突き', 32);
 
   // 問題ごとに数値を少し変えた人形を作る（t = { hp, power: { 技番号: 威力 } }）。元の人形は base に入れる
   function tuned(base, t) {

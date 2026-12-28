@@ -86,6 +86,8 @@
   for (const k of ['wolf', 'weasel', 'tengu', 'reaper', 'fox', 'giant', 'lizard', 'ninja']) SPRITES['k2_' + k] = SPRITES['k_' + k];
   for (const k of ['wolf', 'fox', 'giant', 'ninja', 'lizard']) SPRITES['k3_' + k] = SPRITES['k_' + k];
   Object.assign(SPRITES, { k2_oni: SPRITES.berserker, k2_toad: SPRITES.toad, k2_boss: SPRITES.warlord, k2_shadow: SPRITES.phantom, k2_kasha: SPRITES.firebird });
+  // 後半の「・極」は元の人形と同じ絵
+  for (const k of ['wolf', 'weasel', 'tengu', 'reaper', 'fox', 'giant', 'oni', 'toad', 'boss']) SPRITES['k4_' + k] = SPRITES['k2_' + k];
   // 命令の札（どの人形にも貼ってある）
   const FUDA = '<g transform="translate(82 3) rotate(8)"><rect width="11" height="18" rx="1" fill="#efe4cc" stroke="#8a6a46" stroke-width=".6"/><path d="M3 4h5M5.5 4v10M3 9h5M3 13h5" stroke="#b8382a" stroke-width="1.2"/></g>';
   // 数値を調整した人形（base を持つ）は元の人形の絵を使う

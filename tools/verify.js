@@ -18,8 +18,10 @@ function nextPlanStun(ps, codes) {
   }
   return { s, u };
 }
-function turnCombos(pr, ps) {
-  const lists = [0, 1, 2].map(i => (ps.s & (1 << i)) ? [0] : E.allyCodes(pr, i).filter(c => !(E.ONCE[c] && (ps.u & E.ONCE[c]))));
+// pr.banSutemi（ターン番号の Set）：そのターンはすてみを使えない（検証用）
+function turnCombos(pr, ps, t) {
+  const ban = pr.banSutemi && pr.banSutemi.has(t);
+  const lists = [0, 1, 2].map(i => (ps.s & (1 << i)) ? [0] : E.allyCodes(pr, i).filter(c => !(E.ONCE[c] && (ps.u & E.ONCE[c])) && !(ban && c === E.ACT_SUTEMI)));
   const out = [];
   for (const a of lists[0]) for (const b of lists[1]) for (const c of lists[2]) out.push([a, b, c]);
   return out;
@@ -34,7 +36,7 @@ function suffixCounter(pr, turns) {
     const k = t * 1000 + bits(ps);
     if (memo.has(k)) return memo.get(k);
     let n = 0;
-    for (const c of turnCombos(pr, ps)) n += f(t + 1, nextPlanStun(ps, c));
+    for (const c of turnCombos(pr, ps, t)) n += f(t + 1, nextPlanStun(ps, c));
     memo.set(k, n);
     return n;
   };
@@ -117,7 +119,7 @@ function minDefense(truth, pr, wantMax) {
     const m = memo[t];
     if (m.has(k)) return m.get(k);
     let best = NG;
-    for (const c of turnCombos(pr, ps)) {
+    for (const c of turnCombos(pr, ps, t)) {
       const ns = E.step(E.cloneState(st), t, c, truth, cfg, null);
       const d = c.reduce((n, x, i) => n + (DEF_CODES.has(x) && st.hp[i] > 0 && !st.stun[i] ? 1 : 0), 0);
       const r = d + rec(t + 1, ns, nextPlanStun(ps, c));
@@ -146,7 +148,7 @@ function countWins(truth, pr, wantPlan, cap) {
     const m = memo[t];
     if (m.has(k)) return m.get(k);
     let n = 0;
-    for (const c of turnCombos(pr, ps)) {
+    for (const c of turnCombos(pr, ps, t)) {
       const ns = E.step(E.cloneState(st), t, c, truth, cfg, null);
       n += rec(t + 1, ns, nextPlanStun(ps, c));
       if (cap && n > cap) break;
@@ -162,7 +164,7 @@ function countWins(truth, pr, wantPlan, cap) {
   const plan = new Array(cfg.turns * 3).fill(0);
   let st = st0, ps = PS0;
   for (let t = 0; t < cfg.turns && st.end !== 1; t++) {
-    for (const c of turnCombos(pr, ps)) {
+    for (const c of turnCombos(pr, ps, t)) {
       const ns = E.step(E.cloneState(st), t, c, truth, cfg, null);
       const nps = nextPlanStun(ps, c);
       if (ns.end === 1 || rec(t + 1, ns, nps) > 0) {
@@ -191,7 +193,7 @@ function findAllWin(hs, pr, limitMs) {
     for (const it of items) if (bound(it.s, T - t) < it.s.ehp) return false;
     const key = t + '|' + bits(ps) + '|' + items.map(it => it.i + ':' + E.stateKey(it.s)).join(';');
     if (failed.has(key)) return false;
-    for (const c of turnCombos(pr, ps)) {
+    for (const c of turnCombos(pr, ps, t)) {
       const next = [];
       let ok = true;
       for (const it of items) {
@@ -373,7 +375,7 @@ function enumWins(truth, pr, limit) {
     const k = bits(ps) + '|' + E.stateKey(st);
     if (memo[t].has(k)) return memo[t].get(k);
     let ok = false;
-    for (const c of turnCombos(pr, ps)) {
+    for (const c of turnCombos(pr, ps, t)) {
       if (can(t + 1, E.step(E.cloneState(st), t, c, truth, cfg, null), nextPlanStun(ps, c))) { ok = true; break; }
     }
     memo[t].set(k, ok);
@@ -383,7 +385,7 @@ function enumWins(truth, pr, limit) {
   const rec = (t, st, ps) => {
     if (out.length >= (limit || 5000)) return;
     if (st.end === 1) { out.push(cur.concat(new Array((cfg.turns - t) * 3).fill(0))); return; }   // 早く倒した：残りは攻撃で埋める
-    for (const c of turnCombos(pr, ps)) {
+    for (const c of turnCombos(pr, ps, t)) {
       const ns = E.step(E.cloneState(st), t, c, truth, cfg, null), nps = nextPlanStun(ps, c);
       if (!can(t + 1, ns, nps)) continue;
       cur.push(...c); rec(t + 1, ns, nps); cur.length -= 3;
@@ -395,10 +397,11 @@ function enumWins(truth, pr, limit) {
 }
 
 // 正体を取り違えても勝てるか：全員攻撃の報告と食い違わない「ほかの人形の筋書き」にも勝つ勝ち筋を数える
-function misidentWins(pr) {
+// H1：全員攻撃の後に残った仮説（渡せば数え直さない）
+function misidentWins(pr, H1) {
   const cfg = E.cfgOf(pr);
   const aa = E.outcomeKey(E.simulate(E.allAttack(cfg.turns), pr.truth, false, 0, cfg));
-  const others = allHypotheses(pr.candidates, cfg.turns).filter(h => h.monster !== pr.truth.monster &&
+  const others = (H1 || allHypotheses(pr.candidates, cfg.turns)).filter(h => h.monster !== pr.truth.monster &&
     E.outcomeKey(E.simulate(E.allAttack(cfg.turns), h, false, 0, cfg)) === aa);
   const wins = enumWins(pr.truth, pr, 20000);
   let bad = 0; const fooledBy = {};
@@ -432,16 +435,17 @@ function humanPlans(pr) {
 // 候補を絞るプレイヤー。goal='monster' は正体が1体に決まるまで、'script' は筋書きが1つに決まるまで出撃する
 // pool(H) は次の出撃の指示の候補を返す。1手目はいつも全員攻撃
 // 返り値：trail（出撃ごとの残り {m: 正体の候補の数, h: 筋書きの数}）、at（目標に届いた出撃。届かなければ 0）、stuck（どの指示でも分けられない筋書きが残った）
-function narrow(pr, goal, pool) {
+// H1 を渡すと、1手目（全員攻撃）の後に残った仮説として使う（探索で何度も呼ぶときの節約）
+function narrow(pr, goal, pool, H1) {
   const cfg = E.cfgOf(pr);
-  let H = allHypotheses(pr.candidates, cfg.turns);
+  let H = H1 || allHypotheses(pr.candidates, cfg.turns);
   const monsOf = hs => new Set(hs.map(h => h.monster)).size;
   const done = () => goal === 'monster' ? monsOf(H) === 1 : H.length === 1;
-  const trail = [{ m: monsOf(H), h: H.length }];
+  const trail = [{ m: H1 ? pr.candidates.length : monsOf(H), h: H1 ? -1 : H.length }];
   let plan = E.allAttack(cfg.turns), stuck = false;
   for (let sortie = 1; sortie <= 10; sortie++) {
     const res = E.simulate(plan, pr.truth, false, 0, cfg), key = keyNum(res);
-    H = H.filter(h => keyNum(E.simulate(plan, h, false, 0, cfg)) === key);
+    if (!(H1 && sortie === 1)) H = H.filter(h => keyNum(E.simulate(plan, h, false, 0, cfg)) === key);
     trail.push({ m: monsOf(H), h: H.length });
     if (done()) return { trail, at: sortie, stuck };
     // 勝てば戦闘の真相が見られるので、そこで分かる
@@ -469,7 +473,7 @@ function narrow(pr, goal, pool) {
   return { trail, at: 0, stuck, left: H.length };
 }
 // 人間の型だけで絞る
-function humanNarrow(pr, goal) { const hp = humanPlans(pr); return narrow(pr, goal, () => hp); }
+function humanNarrow(pr, goal, H1) { const hp = humanPlans(pr); return narrow(pr, goal, () => hp, H1); }
 // 機械：人間の型に加えて、乱数で作った指示もたくさん試す
 function machineNarrow(pr, goal) {
   const hp = humanPlans(pr), total = totalPlans(pr);
@@ -510,7 +514,16 @@ function plainNarrow(pr, goal) {
   return { trail, at: 0 };
 }
 
-module.exports = { plainNarrow, humanPlans, narrow, humanNarrow, machineNarrow, enumWins, misidentWins, minDefense, countWins, totalPlans, findAllWin, randomPlan, allHypotheses, smartPlayer, fmtPlan, keyNum, needsSkill };
+// すてみの合わせ：敵が物理を半減する構えのターンの直前にすてみを使い、動けないターンを構えに重ねる
+// その「合わせ」を禁じると勝てないなら 0 を返す（合わせが必須）。構えの直前のターンがなければ null
+function syncWins(pr) {
+  const m = E.MONSTERS[pr.truth.monster];
+  const ban = new Set();
+  pr.truth.actions.forEach((a, t) => { const sk = m.skills[a.s]; if (t > 0 && sk.kind === 'guard' && sk.phys) ban.add(t - 1); });
+  if (!ban.size || !pr.sutemi) return null;
+  return countWins(pr.truth, Object.assign({}, pr, { banSutemi: ban }));
+}
+module.exports = { syncWins, plainNarrow, humanPlans, narrow, humanNarrow, machineNarrow, enumWins, misidentWins, minDefense, countWins, totalPlans, findAllWin, randomPlan, allHypotheses, smartPlayer, fmtPlan, keyNum, needsSkill };
 
 if (require.main === module) {
   const args = process.argv.slice(2);
