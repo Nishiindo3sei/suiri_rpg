@@ -409,7 +409,108 @@ function misidentWins(pr) {
   return { wins: wins.length, bad, others: others.length, fooledBy };
 }
 
-module.exports = { enumWins, misidentWins, minDefense, countWins, totalPlans, findAllWin, randomPlan, allHypotheses, smartPlayer, fmtPlan, keyNum, needsSkill };
+// ===== 人間の思考回路に近いプレイヤー =====
+// 人が組み立てられるのは「全員攻撃」「全員防御」「挑発して2人は防御」のような、ターンごとに型のそろった指示を
+// 途中で2回まで切り替えるくらいの単純な指示だけとする（例：3ターン防御してから攻撃）。
+// その中から、残りの候補をいちばん減らせそうな指示を選ぶ（候補を人形帳と突き合わせて考える人を想定）
+function humanPlans(pr) {
+  const T = E.cfgOf(pr).turns;
+  const rows = [[E.ACT_ATTACK, E.ACT_ATTACK, E.ACT_ATTACK], [E.ACT_DEFEND, E.ACT_DEFEND, E.ACT_DEFEND]];
+  if (pr.taunt) rows.push([E.ACT_TAUNT, E.ACT_DEFEND, E.ACT_DEFEND]);
+  const out = [];
+  const rec = (seq, changes) => {
+    if (seq.length === T) { out.push(seq.flatMap(r => rows[r])); return; }
+    for (let r = 0; r < rows.length; r++) {
+      const c = changes + (seq.length && seq[seq.length - 1] !== r ? 1 : 0);
+      if (c <= 2) rec(seq.concat([r]), c);
+    }
+  };
+  rec([], 0);
+  return out;
+}
+
+// 候補を絞るプレイヤー。goal='monster' は正体が1体に決まるまで、'script' は筋書きが1つに決まるまで出撃する
+// pool(H) は次の出撃の指示の候補を返す。1手目はいつも全員攻撃
+// 返り値：trail（出撃ごとの残り {m: 正体の候補の数, h: 筋書きの数}）、at（目標に届いた出撃。届かなければ 0）、stuck（どの指示でも分けられない筋書きが残った）
+function narrow(pr, goal, pool) {
+  const cfg = E.cfgOf(pr);
+  let H = allHypotheses(pr.candidates, cfg.turns);
+  const monsOf = hs => new Set(hs.map(h => h.monster)).size;
+  const done = () => goal === 'monster' ? monsOf(H) === 1 : H.length === 1;
+  const trail = [{ m: monsOf(H), h: H.length }];
+  let plan = E.allAttack(cfg.turns), stuck = false;
+  for (let sortie = 1; sortie <= 10; sortie++) {
+    const res = E.simulate(plan, pr.truth, false, 0, cfg), key = keyNum(res);
+    H = H.filter(h => keyNum(E.simulate(plan, h, false, 0, cfg)) === key);
+    trail.push({ m: monsOf(H), h: H.length });
+    if (done()) return { trail, at: sortie, stuck };
+    // 勝てば戦闘の真相が見られるので、そこで分かる
+    if (res.win) return { trail, at: sortie, stuck, won: true };
+    // 次の指示：結果の分かれ方がいちばん細かいもの
+    // 正体なら「残る正体の数の見込み」、筋書きなら「残る筋書きの数の見込み」が小さいものを選ぶ
+    let best = null, bestScore = Infinity;
+    const groups = new Map();
+    for (const p of pool(H)) {
+      groups.clear();
+      for (const h of H) {
+        const k = keyNum(E.simulate(p, h, false, 0, cfg));
+        let g = groups.get(k); if (!g) { g = { n: 0, ms: new Set() }; groups.set(k, g); }
+        g.n++; g.ms.add(h.monster);
+      }
+      let sc = 0;
+      for (const g of groups.values()) sc += goal === 'monster' ? g.n * g.ms.size : g.n * g.n;
+      if (sc < bestScore) { bestScore = sc; best = p; }
+    }
+    // どの指示でも分かれないなら、これ以上は絞れない
+    const none = goal === 'monster' ? H.length * monsOf(H) : H.length * H.length;
+    if (!best || bestScore >= none) { stuck = true; break; }
+    plan = best;
+  }
+  return { trail, at: 0, stuck, left: H.length };
+}
+// 人間の型だけで絞る
+function humanNarrow(pr, goal) { const hp = humanPlans(pr); return narrow(pr, goal, () => hp); }
+// 機械：人間の型に加えて、乱数で作った指示もたくさん試す
+function machineNarrow(pr, goal) {
+  const hp = humanPlans(pr), total = totalPlans(pr);
+  return narrow(pr, goal, H => {
+    const n = Math.min(total, Math.max(3000, Math.floor(4e7 / H.length)));
+    const out = hp.slice();
+    for (let j = 0; j < n; j++) out.push(randomPlan(pr));
+    return out;
+  });
+}
+
+// 素直な人：計算はせず、決まった手順で出撃する
+// 「前の出撃で最初に味方が倒れたターンまでは全員で防御して生き延び、その先は全員で攻撃して様子を見る」
+// 前と同じ指示になるときは、防御するターンを1つ延ばす。結果と食い違う候補を人形帳と突き合わせて消す
+function plainNarrow(pr, goal) {
+  const cfg = E.cfgOf(pr), T = cfg.turns;
+  let H = allHypotheses(pr.candidates, T);
+  const monsOf = hs => new Set(hs.map(h => h.monster)).size;
+  const done = () => goal === 'monster' ? monsOf(H) === 1 : H.length === 1;
+  const trail = [{ m: monsOf(H), h: H.length }];
+  let plan = E.allAttack(T), d = 0;
+  for (let sortie = 1; sortie <= 10; sortie++) {
+    const r = E.simulate(plan, pr.truth, true, 0, cfg);
+    const key = keyNum(r);
+    H = H.filter(h => keyNum(E.simulate(plan, h, false, 0, cfg)) === key);
+    trail.push({ m: monsOf(H), h: H.length });
+    if (done()) return { trail, at: sortie };
+    if (r.win) return { trail, at: sortie, won: true };
+    // 最初に味方が倒れたターン（与ダメージの内訳から読める）
+    const fall = r.log.findIndex(ev => ev.hpAfter.some(x => x <= 0)) + 1;
+    let nd = fall > 0 ? fall : d + 1;
+    if (nd <= d) nd = d + 1;
+    if (nd >= T) return { trail, at: 0, left: H.length };
+    d = nd;
+    plan = [];
+    for (let t = 0; t < T; t++) plan.push(...(t < d ? [E.ACT_DEFEND, E.ACT_DEFEND, E.ACT_DEFEND] : [E.ACT_ATTACK, E.ACT_ATTACK, E.ACT_ATTACK]));
+  }
+  return { trail, at: 0 };
+}
+
+module.exports = { plainNarrow, humanPlans, narrow, humanNarrow, machineNarrow, enumWins, misidentWins, minDefense, countWins, totalPlans, findAllWin, randomPlan, allHypotheses, smartPlayer, fmtPlan, keyNum, needsSkill };
 
 if (require.main === module) {
   const args = process.argv.slice(2);

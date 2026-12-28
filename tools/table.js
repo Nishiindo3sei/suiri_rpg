@@ -34,7 +34,10 @@ function countOne(idx) {
   for (const f of newSkills(idx)) without[f] = V.countWins(pr.truth, Object.assign({}, pr, { [f]: false }), false, 1e9);
   // 賢いプレイヤー（全員攻撃から始め、結果がいちばん細かく分かれる指示を選ぶ）の、出撃ごとの正体の候補の数
   const sp = V.smartPlayer(pr, false);
-  return { idx, wins, def, without, trail: sp.trail.map(x => x.m), ident: sp.identifiedAt, sorties: sp.won ? sp.sorties : 0 };
+  // 人間の思考回路に近いプレイヤー（素直な人・よく考える人）と、機械の絞り込み
+  const fmt = r => r.at ? r.at + '手目' + (r.won ? '（勝）' : '') : '×' + (r.left ? '（' + r.left + '通り残る）' : '');
+  const pm = V.plainNarrow(pr, 'monster'), hm = V.humanNarrow(pr, 'monster'), hs = V.humanNarrow(pr, 'script'), ms = V.machineNarrow(pr, 'script');
+  return { idx, wins, def, without, trail: pm.trail.map(x => x.m), plainId: fmt(pm), humanId: fmt(hm), humanScript: fmt(hs), machineScript: fmt(ms), sorties: sp.won ? sp.sorties : 0 };
 }
 
 if (process.argv[2] === '--one') {
@@ -98,10 +101,15 @@ launch(() => {
   lines.push('`node tools/table.js` で作り直す。問題や人形の数値を変えたら作り直すこと。', '');
   lines.push('- 勝ち方：勝てる指示の数。ありうる指示の総数はステージで違う（「ステージ」の表）');
   lines.push('- 守りの手：勝つのに最低限要る、防衛系の行動（防御・回復・蘇生・挑発・祈りなど）の数');
-  lines.push('- 候補の減り方：賢いプレイヤーが出撃するたびに、正体の候補が何体残るか（左端は出撃前。1手目は全員攻撃）');
-  lines.push('- 特定／勝利：正体が1体に決まった出撃と、勝った出撃が何手目か。賢いプレイヤーは指示を乱数で選ぶので、作り直すと少し変わることがある');
+  lines.push('- プレイヤーは3種類。どれも1手目は全員攻撃で、結果と食い違う筋書きを消していく。勝てば戦闘の真相が見られるので、そこで分かったことにする（「（勝）」）');
+  lines.push('  - 素直な人：計算せず「前の出撃で最初に味方が倒れたターンまでは全員で防御し、その先は全員で攻撃」を繰り返す（前と同じになるなら防御を1ターン延ばす）');
+  lines.push('  - よく考える人：「全員攻撃」「全員防御」「挑発＋2人防御」をターンごとに並べ、途中で2回まで切り替える単純な指示だけを使う。その中で候補がいちばん減る指示を選ぶ');
+  lines.push('  - 機械：よく考える人の指示に加えて、乱数で作った複雑な指示も数千〜数万通り試して選ぶ');
+  lines.push('- 候補の減り方：素直な人が出撃するたびに、正体の候補が何体残るか（左端は出撃前）');
+  lines.push('- 正体：正体の人形が1体に決まった出撃。筋書き：敵が毎ターン何をするかまで1通りに決まった出撃。×は10手以内に決まらない（どの指示でも分けられない筋書きが残る場合を含む）');
+  lines.push('- 勝利（機械）：残りのどの筋書きにも勝てる指示を総当たりで探すプレイヤーが勝った出撃。乱数を使うので、作り直すと少し変わることがある');
   lines.push('- 新技なし：そのステージで覚えた技を使わずに勝てる指示の数。0 ならその技が必須', '');
-  const t1 = [['問題', '題名', '正体', '勝ち方', '守りの手', '候補の減り方', '特定', '勝利', '新技なし']];
+  const t1 = [['問題', '題名', '正体', '勝ち方', '守りの手', '候補の減り方', '正体（素直）', '正体（よく考える）', '筋書き（よく考える）', '筋書き（機械）', '勝利（機械）', '新技なし']];
   let curStage = null, k = 0;
   const stageInfo = [];
   for (const i of idxs) {
@@ -111,7 +119,7 @@ launch(() => {
     k++;
     const ns = newSkills(i);
     const wo = ns.length ? ns.map(f => SKILL_NAMES[f] + 'なし ' + r.without[f] + (r.without[f] === 0 ? '（必須）' : '')).join('、') : '-';
-    t1.push([`${sn}-${k}`, pr.title, E.MONSTERS[pr.truth.monster].name, r.wins, r.def, r.trail.join('->'), r.ident ? r.ident + '手目' : '-', r.sorties ? r.sorties + '手目' : '勝てず', wo]);
+    t1.push([`${sn}-${k}`, pr.title, E.MONSTERS[pr.truth.monster].name, r.wins, r.def, r.trail.join('->'), r.plainId, r.humanId, r.humanScript, r.machineScript, r.sorties ? r.sorties + '手目' : '勝てず', wo]);
     if (k === 1) stageInfo.push({ sn, pr, ns, idx: [] });
     stageInfo[stageInfo.length - 1].idx.push(i);
   }
