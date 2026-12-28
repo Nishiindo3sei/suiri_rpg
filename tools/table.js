@@ -48,11 +48,11 @@ if (process.argv[2] === '--one') {
 const idxs = PROBLEMS.map((p, i) => i).filter(i => isMain(PROBLEMS[i]));
 const results = {};
 let next = 0, running = 0;
-const par = Math.max(1, os.cpus().length - 2);
+const par = Number(process.env.TABLE_PAR) || Math.max(1, os.cpus().length - 2);
 function launch(done) {
   while (running < par && next < idxs.length) {
     const i = idxs[next++]; running++;
-    execFile(process.execPath, [__filename, '--one', String(i)], { maxBuffer: 1 << 20 }, (err, out) => {
+    execFile(process.execPath, ['--max-old-space-size=8192', __filename, '--one', String(i)], { maxBuffer: 1 << 20 }, (err, out) => {
       running--;
       if (err) { console.error('問題' + i + 'で失敗', err.message); process.exit(1); }
       results[i] = JSON.parse(out);

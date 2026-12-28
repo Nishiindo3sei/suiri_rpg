@@ -10,6 +10,8 @@ const V = require(path.join(__dirname, 'verify.js'));
 const a = Object.fromEntries(process.argv.slice(2).map(s => s.split('=')));
 const monster = a.monster;
 if (a.hp) E.MONSTERS[monster].hp = Number(a.hp);
+if (a.trait) E.MONSTERS[monster].trait = a.trait.split("+");
+if (a.guard) E.MONSTERS[monster].skills = E.MONSTERS[monster].skills.concat([{ name: "鉄の構え", kind: "guard", phys: true, magic: true, desc: "そのターンに受けるすべてのダメージが半分" }]);
 // regen=N で再生量を一時的に変える
 if (a.regen && E.MONSTERS[monster].rule) E.MONSTERS[monster].rule = Object.assign({}, E.MONSTERS[monster].rule, { amount: Number(a.regen) });
 // pw=技番号:威力（例 pw=0:16）で正体の技の威力を一時的に変える

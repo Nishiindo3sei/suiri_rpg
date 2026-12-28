@@ -143,35 +143,41 @@
     },
     {
       title: '魂抜きの間', stage: '第8問', charge: true, counter: true, jam: true, revive: true, smash: true, sutemi: true, taunt: true, requires: 'smash', v2: true, minWins: 5, minDef: 3, turns: 6, allyHp: [60, 45, 45],
-      intro: '武者が「渾身の一撃」を覚えた（2倍のダメージ。1戦闘に1回）。ここからの人形は「・極」。4つ目の技に、挑発も防御も無視する一撃を持つ。HPが半分を切ると逆上する「暴れ鬼」と、2人以上が防御すると守りを崩す「大がま」も加わり、8体が棚に並ぶ。',
+      intro: '武者が「渾身の一撃」を覚えた（2倍のダメージ。1戦闘に1回）。ここからの人形は「・極」。そのうち鎌鼬・烏天狗・死神・大がまは、4つ目の技に挑発も防御も無視する一撃を持つ（ふつうの単体攻撃より弱い）。HPが半分を切ると逆上する「暴れ鬼」と、2人以上が防御すると守りを崩す「大がま」も加わり、8体が棚に並ぶ。',
       candidates: ['k4_wolf', 'k4_weasel', 'k4_tengu', 'k4_reaper', 'k4_fox', 'k4_giant', 'k4_oni', 'k4_toad'],
-      truth: { monster: 'k4_reaper', actions: [{ s: 3, t: 2 }, { s: 3, t: 0 }, { s: 0, t: -1 }, { s: 3, t: 1 }, { s: 3, t: 0 }, { s: 1, t: 2 }] },
+      truth: { monster: 'k4_reaper', actions: [{ s: 3, t: 1 }, { s: 1, t: 1 }, { s: 1, t: 2 }, { s: 0, t: -1 }, { s: 1, t: 1 }, { s: 3, t: 1 }] },
     },
     {
-      title: '真空の峠', stage: '第8問', charge: true, counter: true, jam: true, revive: true, smash: true, sutemi: true, taunt: true, v2: true, minWins: 5, minDef: 3, turns: 6, allyHp: [60, 45, 45],
-      intro: '武者が「渾身の一撃」を覚えた（2倍のダメージ。1戦闘に1回）。ここからの人形は「・極」。4つ目の技に、挑発も防御も無視する一撃を持つ。HPが半分を切ると逆上する「暴れ鬼」と、2人以上が防御すると守りを崩す「大がま」も加わり、8体が棚に並ぶ。',
+      title: '鎧通しの坂', stage: '第8問', charge: true, counter: true, jam: true, revive: true, smash: true, sutemi: true, taunt: true, requires: 'smash', v2: true, minWins: 5, minDef: 3, turns: 6, allyHp: [60, 45, 45],
+      intro: '武者が「渾身の一撃」を覚えた（2倍のダメージ。1戦闘に1回）。ここからの人形は「・極」。そのうち鎌鼬・烏天狗・死神・大がまは、4つ目の技に挑発も防御も無視する一撃を持つ（ふつうの単体攻撃より弱い）。HPが半分を切ると逆上する「暴れ鬼」と、2人以上が防御すると守りを崩す「大がま」も加わり、8体が棚に並ぶ。',
       candidates: ['k4_wolf', 'k4_weasel', 'k4_tengu', 'k4_reaper', 'k4_fox', 'k4_giant', 'k4_oni', 'k4_toad'],
-      truth: { monster: 'k4_weasel', actions: [{ s: 0, t: -1 }, { s: 3, t: 0 }, { s: 0, t: -1 }, { s: 3, t: 0 }, { s: 1, t: 0 }, { s: 1, t: 0 }] },
+      truth: { monster: 'k4_tengu', actions: [{ s: 1, t: 1 }, { s: 1, t: 0 }, { s: 0, t: -1 }, { s: 1, t: 1 }, { s: 3, t: 1 }, { s: 0, t: -1 }] },
     },
     {
       title: '祈りの夜', stage: '第9問', charge: true, counter: true, jam: true, pray: true, revive: true, smash: true, sutemi: true, taunt: true, requires: 'pray', v2: true, minWins: 5, minDef: 3, turns: 6, allyHp: [60, 45, 45],
       intro: '薬師が「祈り」を覚えた（次のターンの初めに全員を回復。1戦闘に1回）。棚は第8問と同じ「・極」の8体。',
       candidates: ['k4_wolf', 'k4_weasel', 'k4_tengu', 'k4_reaper', 'k4_fox', 'k4_giant', 'k4_oni', 'k4_toad'],
-      tune: { k4_reaper: { hp: 195 } },
-      truth: { monster: 'k4_reaper', actions: [{ s: 3, t: 2 }, { s: 0, t: -1 }, { s: 3, t: 0 }, { s: 1, t: 2 }, { s: 1, t: 1 }, { s: 1, t: 0 }] },
+      tune: { k4_tengu: { hp: 195 } },
+      truth: { monster: 'k4_tengu', actions: [{ s: 1, t: 2 }, { s: 3, t: 2 }, { s: 1, t: 0 }, { s: 0, t: -1 }, { s: 3, t: 0 }, { s: 1, t: 2 }] },
     },
     {
-      title: '魂の祈り', stage: '第9問', charge: true, counter: true, jam: true, pray: true, revive: true, smash: true, sutemi: true, taunt: true, requires: 'pray', v2: true, minWins: 5, minDef: 3, turns: 6, allyHp: [60, 45, 45],
+      title: '真空の祈り', stage: '第9問', charge: true, counter: true, jam: true, pray: true, revive: true, smash: true, sutemi: true, taunt: true, requires: 'pray', v2: true, minWins: 5, minDef: 3, turns: 6, allyHp: [60, 45, 45],
       intro: '薬師が「祈り」を覚えた（次のターンの初めに全員を回復。1戦闘に1回）。棚は第8問と同じ「・極」の8体。',
       candidates: ['k4_wolf', 'k4_weasel', 'k4_tengu', 'k4_reaper', 'k4_fox', 'k4_giant', 'k4_oni', 'k4_toad'],
-      tune: { k4_reaper: { hp: 195 } },
-      truth: { monster: 'k4_reaper', actions: [{ s: 3, t: 1 }, { s: 3, t: 0 }, { s: 1, t: 1 }, { s: 0, t: -1 }, { s: 1, t: 1 }, { s: 3, t: 0 }] },
+      tune: { k4_weasel: { hp: 195 } },
+      truth: { monster: 'k4_weasel', actions: [{ s: 0, t: -1 }, { s: 3, t: 0 }, { s: 0, t: -1 }, { s: 3, t: 0 }, { s: 1, t: 0 }, { s: 1, t: 0 }] },
     },
     {
-      title: '毒針の主', stage: '第10問', charge: true, counter: true, jam: true, pray: true, revive: true, smash: true, sutemi: true, taunt: true, v2: true, minWins: 5, minDef: 4, turns: 6, allyHp: [60, 45, 45],
-      intro: '最後の稽古。要の自信作「からくり大将・極」は、性格を2つ持つ。弱い者いじめと、守りを崩す。2つの性格が重なったときの動きを読もう。',
+      title: '黄泉の主', stage: '第10問', charge: true, counter: true, jam: true, pray: true, revive: true, smash: true, sutemi: true, taunt: true, v2: true, minWins: 5, minDef: 3, turns: 6, allyHp: [60, 45, 45],
+      intro: '最後の稽古。要の自信作「からくり大将・極」は、性格を2つ持つ。防御している味方を避ける「隙を突く」と、回復した味方を狙う「回復を嫌う」。2つの性格が重なったときの動きを読もう。',
       candidates: ['k4_boss', 'k4_oni', 'k4_toad', 'k4_wolf', 'k4_reaper', 'k4_weasel', 'k4_tengu', 'k4_fox'],
-      truth: { monster: 'k4_toad', actions: [{ s: 1, t: 0 }, { s: 3, t: 0 }, { s: 3, t: 0 }, { s: 1, t: 2 }, { s: 1, t: 0 }, { s: 3, t: 0 }] },
+      truth: { monster: 'k4_reaper', actions: [{ s: 2, t: -1 }, { s: 1, t: 1 }, { s: 3, t: 0 }, { s: 3, t: 1 }, { s: 1, t: 0 }, { s: 3, t: 0 }] },
+    },
+    {
+      title: '天下一の稽古', stage: '第10問', charge: true, counter: true, jam: true, pray: true, revive: true, smash: true, sutemi: true, taunt: true, v2: true, minWins: 5, minDef: 3, turns: 6, allyHp: [60, 45, 45],
+      intro: '最後の稽古。要の自信作「からくり大将・極」は、性格を2つ持つ。防御している味方を避ける「隙を突く」と、回復した味方を狙う「回復を嫌う」。2つの性格が重なったときの動きを読もう。',
+      candidates: ['k4_boss', 'k4_oni', 'k4_toad', 'k4_wolf', 'k4_reaper', 'k4_weasel', 'k4_tengu', 'k4_fox'],
+      truth: { monster: 'k4_boss', actions: [{ s: 1, t: 0 }, { s: 1, t: 0 }, { s: 1, t: 1 }, { s: 0, t: -1 }, { s: 3, t: 1 }, { s: 3, t: 1 }] },
     },
     // ===== ここから旧本編（パズル重視枠）=====
     {
@@ -402,9 +408,9 @@
     { name: '第5問', titles: ['影の返し', '狼の足跡'] },
     { name: '第6問', titles: ['縫い止めの稽古', '足止めの稽古', '影の針', '天狗の風'] },
     { name: '第7問', titles: ['黄泉帰り', '送り火', '影送り', '風の通夜'] },
-    { name: '第8問', titles: ['魂抜きの間', '真空の峠'] },
-    { name: '第9問', titles: ['祈りの夜', '魂の祈り'] },
-    { name: '第10問', titles: ['毒針の主'] },
+    { name: '第8問', titles: ['魂抜きの間', '鎧通しの坂'] },
+    { name: '第9問', titles: ['祈りの夜', '真空の祈り'] },
+    { name: '第10問', titles: ['黄泉の主', '天下一の稽古'] },
   ];
   // 問題ごとに人形の数値を少し変える（tune: { 人形ID: { hp, power: { 技番号: 威力 } } }）
   // 調整した人形は別のIDで登録し、候補と正体をそのIDに置き換える
